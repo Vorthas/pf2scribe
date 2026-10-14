@@ -3,6 +3,7 @@
 
 #include "MainWindow.h"
 
+#include "Appearance.h"
 #include "Editor/CodeEditor.h"
 #include "Editor/FindBar.h"
 #include "Rendering/PdfOutline.h"
@@ -44,6 +45,8 @@
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QVBoxLayout>
+
+#include <tuple>
 
 namespace
 {
@@ -376,6 +379,39 @@ void MainWindow::setupActions()
     shortcut(view->addAction(tr("&Actual Size"), this,
                              [this] { preview_->setZoom(1.0); }),
              QStringLiteral("view.actualSize"), {QKeySequence(Qt::CTRL | Qt::Key_0)});
+    // The program's own colours (not the pages'): dark, light or the
+    // desktop's Kvantum style.
+    view->addSeparator();
+    QMenu *appearanceMenu = view->addMenu(tr("&Appearance"));
+    auto *appearances = new QActionGroup(this);
+    const std::tuple<appearance::Mode, QString, QString> modes[] = {
+        {appearance::Mode::Dark, tr("&Dark"), QStringLiteral("dark")},
+        {appearance::Mode::Light, tr("&Light"), QStringLiteral("light")},
+        {appearance::Mode::Kvantum, tr("&Kvantum"), QStringLiteral("kvantum")},
+    };
+    for (const auto &[mode, name, key] : modes)
+    {
+        QAction *action = appearanceMenu->addAction(name);
+        action->setCheckable(true);
+        action->setChecked(mode == appearance::saved());
+        appearances->addAction(action);
+        connect(action, &QAction::triggered, this, [this, mode] {
+            if (appearance::choose(mode))
+            {
+                QMessageBox::information(this, tr("Appearance"),
+                                         tr("The new appearance takes effect the next time "
+                                            "the program starts."));
+            }
+        });
+        if (mode == appearance::Mode::Kvantum)
+        {
+            action->setEnabled(appearance::kvantumInstalled());
+            action->setStatusTip(action->isEnabled()
+                                     ? tr("The desktop's Kvantum style; takes effect at the next start")
+                                     : tr("Kvantum isn't installed"));
+        }
+        shortcut(action, QStringLiteral("view.appearance.") + key, {});
+    }
 #ifndef NDEBUG
     // A look at the icon font's glyphs, for debugging; Debug builds only.
     view->addSeparator();
