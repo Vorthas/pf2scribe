@@ -56,6 +56,11 @@ note (
 Notes are for asides: designer's comments, reminders for the GM, or anything that should stand apart from the rules.
 )
 
+sample(
+# A Sample from the Author
+Samples are similar to notes, used to provide samples of some usage of a feature.
+)
+
 math (
 Ash level = days since the last eruption + 1 per vent within a mile
 )

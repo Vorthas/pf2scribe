@@ -26,6 +26,7 @@ namespace scribe
         Info,
         Note,
         Rules,
+        Sample,
         Math,
         Item,
         SidebarLeft,
@@ -151,6 +152,7 @@ namespace scribe
         QColor noteBg{0xd1, 0xc7, 0xb1};
         QColor noteText{0x22, 0x22, 0x22}; // and its headings
         QColor rulesBg{0xf0, 0xe8, 0xd3};
+        QColor sampleBg{0xea, 0xe3, 0xd8}; // "#result .sample"
         QColor mathBg{0xea, 0xe3, 0xd8};
         QColor mathEdge{0xe0, 0xc9, 0xc0};
         QColor divider{0xf1, 0xf0, 0xeb};

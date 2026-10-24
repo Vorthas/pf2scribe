@@ -294,6 +294,8 @@ namespace scribe
                 return Role::Info;
             case BlockKind::Rules:
                 return Role::Rules;
+            case BlockKind::Sample:
+                return Role::Sample;
             case BlockKind::Note:
                 return Role::Note;
             case BlockKind::Math:

@@ -221,6 +221,22 @@ namespace scribe
                     makeHeading(t.goodFamilies, 1.0, t.text, center, true);
                 tight(2, 1.5);
                 break;
+            case Role::Sample:
+                // ".sample h1": bold and centred like ".rules h2"; the other
+                // headings keep ".page h2 ... { font-weight: normal;
+                // font-size: 1rem; line-height: 1; margin: 0 }". All in
+                // Good Pro, text at 1rem like rules.
+                s.families = t.goodFamilies;
+                s.pointSize = kRem;
+                s.headings[1] =
+                    makeHeading(t.goodFamilies, 1.0, t.text, center, true);
+                tight(1, 1.5);
+                for (int level = 2; level <= 6; ++level)
+                {
+                    s.headings[level] =
+                        makeHeading(t.goodFamilies, 1.0, t.text, left);
+                }
+                break;
             case Role::Math:
                 s.families = t.goodFamilies;
                 s.pointSize = kRem;
@@ -571,6 +587,10 @@ namespace scribe
             break;
         case Role::Rules:
             s.fill = rulesBg;
+            s.radius = 3;
+            break;
+        case Role::Sample:
+            s.fill = sampleBg;
             s.radius = 3;
             break;
         case Role::Math:
@@ -1135,6 +1155,7 @@ namespace scribe
         t.noteBg = blue; // like the books' Key Terms box
         t.noteText = white;
         t.rulesBg = QColor(0xe6, 0xeb, 0xf1);
+        t.sampleBg = QColor(0xeb, 0xee, 0xf2); // as its math boxes, like Pathfinder's
         t.mathBg = QColor(0xeb, 0xee, 0xf2);
         t.mathEdge = QColor(0xc5, 0xd0, 0xdd);
 

@@ -10,12 +10,13 @@
 namespace
 {
     // The parser's block names (ScribeParser.cpp), in a fixed order: a
-    // line's state stores the index of the block it is in.
+    // line's state stores the index of the block it is in. New names go at
+    // the end.
     const QStringList &blockNames()
     {
         static const QStringList names{
             "watermark", "title", "head", "css",  "fonts", "sticky", "info",
-            "rules",     "note",  "math", "left", "right", "item"};
+            "rules",     "note",  "math", "left", "right", "item", "sample"};
         return names;
     }
 

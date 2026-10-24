@@ -22,6 +22,7 @@ namespace scribe
         Markdown, // plain flowed markdown
         Info,     // info ( ... )   red box, may contain "|" for inner columns
         Rules,    // rules ( ... )
+        Sample,   // sample ( ... ) light box, like rules with plain headings
         Note,     // note ( ... )   tan sticky-style box
         Math,     // math ( ... )
         Item,     // item ( ... )   stat-block style entry (feats, spells, ...)

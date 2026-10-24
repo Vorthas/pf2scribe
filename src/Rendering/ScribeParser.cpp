@@ -32,7 +32,8 @@ namespace scribe
         {
             static const QSet<QString> names{
                 "watermark", "title", "head", "css",  "fonts", "sticky", "info",
-                "rules",     "note",  "math", "left", "right", "item"};
+                "rules",     "note",  "math", "left", "right", "item",
+                "sample"};
             return names;
         }
 
@@ -516,6 +517,7 @@ namespace scribe
                 static const QHash<QString, BlockKind> kinds{
                     {QStringLiteral("info"), BlockKind::Info},
                     {QStringLiteral("rules"), BlockKind::Rules},
+                    {QStringLiteral("sample"), BlockKind::Sample},
                     {QStringLiteral("note"), BlockKind::Note},
                     {QStringLiteral("math"), BlockKind::Math},
                     {QStringLiteral("item"), BlockKind::Item},
