@@ -285,6 +285,25 @@ void MainWindow::setupActions()
     editor_->setVimReservedActions({undoAction_, redoAction_, cutAction_, copyAction_,
                                     pasteAction_, deleteAction_, selectAllAction_});
     preview_->setContextActions({copyAction_, selectAllAction_});
+    editor_->setContextActions({undoAction_, redoAction_, nullptr, cutAction_,
+                                copyAction_, pasteAction_, deleteAction_, nullptr,
+                                selectAllAction_});
+    connect(editor_, &CodeEditor::contextMenuAboutToShow, this,
+            &MainWindow::updateEditActions);
+    // In Vim mode the editor's menu shows the Vim keys that do the same as
+    // each item (see editCommand()), since its shortcuts go to Vim.
+    auto keyText = [](QKeyCombination key) {
+        return QKeySequence(key).toString(QKeySequence::NativeText);
+    };
+    editor_->setVimContextKeys({
+        {undoAction_, QStringLiteral("u")},
+        {redoAction_, keyText(Qt::CTRL | Qt::Key_R)},
+        {cutAction_, QStringLiteral("\"+d")},
+        {copyAction_, keyText(Qt::CTRL | Qt::Key_Insert)},
+        {pasteAction_, keyText(Qt::SHIFT | Qt::Key_Insert)},
+        {deleteAction_, QStringLiteral("\"_d")},
+        {selectAllAction_, QStringLiteral("ggVG")},
+    });
     // Their state follows the side with the keyboard and what it can do.
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
         watchField(qobject_cast<QLineEdit *>(now));

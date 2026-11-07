@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QHash>
 #include <QLabel>
 #include <QPlainTextEdit>
 
@@ -32,6 +33,22 @@ class CodeEditor : public QPlainTextEdit
         vimReserved_ = actions;
     }
 
+    // The right-click menu: the window's Edit actions (Undo ... Select All),
+    // which follow Vim's Visual selection in Vim mode. Qt's own menu doesn't
+    // know about it: its Paste added to a selection instead of replacing it.
+    // A null entry is a separator.
+    void setContextActions(const QList<QAction *> &actions)
+    {
+        contextActions_ = actions;
+    }
+    // In Vim mode the menu shows these keys for its actions instead of their
+    // shortcuts (which go to Vim): what does the same in Vim, e.g. Shift+Ins
+    // for Paste.
+    void setVimContextKeys(const QHash<QAction *, QString> &keys)
+    {
+        vimContextKeys_ = keys;
+    }
+
     // Matches shown by the find bar, under Vim's own highlights.
     void setFindHighlights(const QList<QTextEdit::ExtraSelection> &highlights);
 
@@ -44,6 +61,11 @@ class CodeEditor : public QPlainTextEdit
     void changeEvent(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
+
+    signals:
+    // Just before the right-click menu opens: time to update its actions.
+    void contextMenuAboutToShow();
 
     private:
     void updateVimState();
@@ -56,6 +78,8 @@ class CodeEditor : public QPlainTextEdit
     QWidget *lineNumberArea_ = nullptr;
     QList<QTextEdit::ExtraSelection> findHighlights_;
     QList<QAction *> vimReserved_;
+    QList<QAction *> contextActions_;
+    QHash<QAction *, QString> vimContextKeys_;
 };
 
 // The line under the editor in Vim mode: the mode or the command being

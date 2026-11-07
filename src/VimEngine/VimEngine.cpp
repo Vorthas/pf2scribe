@@ -163,18 +163,24 @@ QString VimEngine::keyToken(QKeyEvent *event)
         return shift  ? QStringLiteral("<S-Insert>")
                : ctrl ? QStringLiteral("<C-Insert>")
                       : QStringLiteral("<Insert>");
+    // With Ctrl or Shift where Vim gives them a meaning (by word, to the
+    // start/end of the file, by page); otherwise as plain keys.
     case Qt::Key_Left:
-        return QStringLiteral("<Left>");
+        return ctrl    ? QStringLiteral("<C-Left>")
+               : shift ? QStringLiteral("<S-Left>")
+                       : QStringLiteral("<Left>");
     case Qt::Key_Right:
-        return QStringLiteral("<Right>");
+        return ctrl    ? QStringLiteral("<C-Right>")
+               : shift ? QStringLiteral("<S-Right>")
+                       : QStringLiteral("<Right>");
     case Qt::Key_Up:
-        return QStringLiteral("<Up>");
+        return shift && !ctrl ? QStringLiteral("<S-Up>") : QStringLiteral("<Up>");
     case Qt::Key_Down:
-        return QStringLiteral("<Down>");
+        return shift && !ctrl ? QStringLiteral("<S-Down>") : QStringLiteral("<Down>");
     case Qt::Key_Home:
-        return QStringLiteral("<Home>");
+        return ctrl ? QStringLiteral("<C-Home>") : QStringLiteral("<Home>");
     case Qt::Key_End:
-        return QStringLiteral("<End>");
+        return ctrl ? QStringLiteral("<C-End>") : QStringLiteral("<End>");
     case Qt::Key_PageUp:
         return QStringLiteral("<PageUp>");
     case Qt::Key_PageDown:
@@ -245,6 +251,14 @@ QStringList VimEngine::parseKeys(const QString &text)
         {QStringLiteral("end"), QStringLiteral("<End>")},
         {QStringLiteral("pageup"), QStringLiteral("<PageUp>")},
         {QStringLiteral("pagedown"), QStringLiteral("<PageDown>")},
+        {QStringLiteral("s-left"), QStringLiteral("<S-Left>")},
+        {QStringLiteral("c-left"), QStringLiteral("<C-Left>")},
+        {QStringLiteral("s-right"), QStringLiteral("<S-Right>")},
+        {QStringLiteral("c-right"), QStringLiteral("<C-Right>")},
+        {QStringLiteral("s-up"), QStringLiteral("<S-Up>")},
+        {QStringLiteral("s-down"), QStringLiteral("<S-Down>")},
+        {QStringLiteral("c-home"), QStringLiteral("<C-Home>")},
+        {QStringLiteral("c-end"), QStringLiteral("<C-End>")},
         {QStringLiteral("insert"), QStringLiteral("<Insert>")},
         {QStringLiteral("s-insert"), QStringLiteral("<S-Insert>")},
         {QStringLiteral("c-insert"), QStringLiteral("<C-Insert>")},
@@ -1096,7 +1110,14 @@ VimEngine::Motion VimEngine::motion(const QStringList &k, int &i, int count,
         status = Status::Incomplete;
         return m;
     }
-    const QString c = k.at(i);
+    // Vim's other names for word motions (:help <S-Right>): Shift moves by
+    // words, Ctrl by WORDs.
+    static const QHash<QString, QString> aliases{
+        {QStringLiteral("<S-Right>"), QStringLiteral("w")},
+        {QStringLiteral("<C-Right>"), QStringLiteral("W")},
+        {QStringLiteral("<S-Left>"), QStringLiteral("b")},
+        {QStringLiteral("<C-Left>"), QStringLiteral("B")}};
+    const QString c = aliases.value(k.at(i), k.at(i));
     const int n = std::max(1, count);
     const int cur = pos();
     const int line = lineOf(cur);
@@ -1276,6 +1297,21 @@ VimEngine::Motion VimEngine::motion(const QStringList &k, int &i, int count,
         const int target = count > 0 ? std::min(count, lineCount()) - 1
                                      : lineCount() - 1;
         return finish(firstNonBlank(target), MotionType::Linewise);
+    }
+    // <C-Home> is "gg"; <C-End> goes to line [count] (default the last) like
+    // "G", but to its last character, inclusive (:help <C-End>).
+    if (c == QLatin1String("<C-Home>"))
+    {
+        const int target = count > 0 ? std::min(count, lineCount()) - 1 : 0;
+        return finish(firstNonBlank(target), MotionType::Linewise);
+    }
+    if (c == QLatin1String("<C-End>"))
+    {
+        const int target = count > 0 ? std::min(count, lineCount()) - 1
+                                     : lineCount() - 1;
+        const int len = static_cast<int>(lineText(target).size());
+        return finish(lineStart(target) + std::max(0, len - 1),
+                      MotionType::Inclusive);
     }
     if (c == QLatin1String("{") || c == QLatin1String("}"))
     {
@@ -2857,13 +2893,15 @@ VimEngine::Status VimEngine::execNormal(const QStringList &k)
     }
     if (c == QLatin1String("<C-d>") || c == QLatin1String("<C-u>") ||
         c == QLatin1String("<C-f>") || c == QLatin1String("<C-b>") ||
-        c == QLatin1String("<PageDown>") || c == QLatin1String("<PageUp>"))
+        c == QLatin1String("<PageDown>") || c == QLatin1String("<PageUp>") ||
+        c == QLatin1String("<S-Down>") || c == QLatin1String("<S-Up>"))
     {
         const int page = std::max(
             1, editor_->viewport()->height() / editor_->fontMetrics().lineSpacing());
         const bool half = c == QLatin1String("<C-d>") || c == QLatin1String("<C-u>");
         const bool down = c == QLatin1String("<C-d>") || c == QLatin1String("<C-f>") ||
-                          c == QLatin1String("<PageDown>");
+                          c == QLatin1String("<PageDown>") ||
+                          c == QLatin1String("<S-Down>");
         const int lines = (half ? std::max(1, page / 2) : std::max(1, page - 2)) * n;
         scrollLines(down ? lines : -lines, true);
         return Status::Done;
@@ -3022,7 +3060,17 @@ VimEngine::Status VimEngine::execVisual(const QStringList &k)
     {
         return Status::Incomplete;
     }
-    const QString c = k.at(i);
+    // Shift+Insert (and Ctrl+Shift+V) paste the clipboard over the
+    // selection, as in gVim: "+P, which leaves the other registers alone (with
+    // "p" the replaced text would become the next thing pasted when the
+    // clipboard is the unnamed register).
+    const bool clipboardPaste = k.at(i) == QLatin1String("<S-Insert>") ||
+                                k.at(i) == QLatin1String("<C-S-v>");
+    if (clipboardPaste)
+    {
+        reg = QLatin1Char('+');
+    }
+    const QString c = clipboardPaste ? QStringLiteral("P") : k.at(i);
     const int n = std::max(1, count);
 
     if (c == QLatin1String("<Esc>") || c == QLatin1String("<C-c>"))
@@ -3610,6 +3658,39 @@ void VimEngine::insertKey(const QString &key)
     if (key == QLatin1String("<Insert>"))
     {
         mode_ = mode_ == Mode::Insert ? Mode::Replace : Mode::Insert;
+        return;
+    }
+    // As in Vim's Insert mode (:help ins-special-special): Shift+Left/Right
+    // move by words like "b"/"w", Ctrl+Left/Right by WORDs like "B"/"W",
+    // Ctrl+Home/End to the start/end of the file, Shift+Up/Down and
+    // PageUp/PageDown by a screenful.
+    if (key == QLatin1String("<S-Left>") || key == QLatin1String("<C-Left>") ||
+        key == QLatin1String("<S-Right>") || key == QLatin1String("<C-Right>"))
+    {
+        const bool big = key.startsWith(QLatin1String("<C-"));
+        setPos(key.endsWith(QLatin1String("Left>")) ? wordBackward(cur, big)
+                                                     : wordForward(cur, big, false));
+        undoJoin_ = false; // moving around starts a new undo step
+        return;
+    }
+    if (key == QLatin1String("<C-Home>") || key == QLatin1String("<C-End>"))
+    {
+        setPos(key == QLatin1String("<C-Home>") ? 0 : lineEnd(lineCount() - 1));
+        undoJoin_ = false;
+        return;
+    }
+    if (key == QLatin1String("<S-Up>") || key == QLatin1String("<S-Down>") ||
+        key == QLatin1String("<PageUp>") || key == QLatin1String("<PageDown>"))
+    {
+        const int page = std::max(
+            1, editor_->viewport()->height() / editor_->fontMetrics().lineSpacing());
+        const bool down =
+            key == QLatin1String("<S-Down>") || key == QLatin1String("<PageDown>");
+        const int lines = std::max(1, page - 2);
+        QScrollBar *bar = editor_->verticalScrollBar();
+        bar->setValue(bar->value() + (down ? lines : -lines));
+        setPos(moveLines(cur, down ? lines : -lines));
+        undoJoin_ = false;
         return;
     }
     if (key == QLatin1String("<Left>") || key == QLatin1String("<Right>") ||

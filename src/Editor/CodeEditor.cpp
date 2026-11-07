@@ -8,7 +8,9 @@
 
 #include <QAction>
 #include <QHBoxLayout>
+#include <QContextMenuEvent>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QPainter>
 #include <QSignalBlocker>
 #include <QTextBlock>
@@ -243,6 +245,40 @@ void CodeEditor::keyPressEvent(QKeyEvent *event)
         return;
     }
     QPlainTextEdit::keyPressEvent(event);
+}
+
+void CodeEditor::contextMenuEvent(QContextMenuEvent *event)
+{
+    if (contextActions_.isEmpty())
+    {
+        QPlainTextEdit::contextMenuEvent(event);
+        return;
+    }
+    setFocus(); // the Edit actions act on the focused side
+    emit contextMenuAboutToShow();
+    QMenu menu(this);
+    for (QAction *action : std::as_const(contextActions_))
+    {
+        const auto vimKey = vimContextKeys_.constFind(action);
+        if (action && vim_->isEnabled() && vimKey != vimContextKeys_.cend())
+        {
+            // A stand-in showing the Vim key: text after a tab is drawn where
+            // the shortcut would be. The real action keeps its shortcuts.
+            QAction *shown =
+                menu.addAction(action->icon(), action->text() + QLatin1Char('\t') + *vimKey);
+            shown->setEnabled(action->isEnabled());
+            connect(shown, &QAction::triggered, action, &QAction::trigger);
+        }
+        else if (action)
+        {
+            menu.addAction(action);
+        }
+        else
+        {
+            menu.addSeparator();
+        }
+    }
+    menu.exec(event->globalPos());
 }
 
 void CodeEditor::setFindHighlights(
