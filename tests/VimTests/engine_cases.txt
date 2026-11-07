@@ -1,0 +1,133 @@
+# Vim engine cases, checked against real Vim by check_with_vim.py.
+#
+# One case per line, four fields separated by TABs:
+#   name  <TAB>  text before  <TAB>  keys  <TAB>  text after
+# Texts: "|" marks the cursor (it sits before the character it is on);
+# "\n" is a line break. Keys are in Vim notation, typed in Normal mode and
+# run without mappings, like ":normal!".
+# The fourth field is Vim's own result: run check_with_vim.py --update after
+# adding or changing a case, and review what it wrote.
+# An optional fifth field marks a known gap: Vim does this, pf2scribe's Vim
+# mode doesn't yet. The test expects that case to fail and says why; once the
+# feature exists the case passes, the test reports it, and the field goes.
+
+# Motions
+w	|foo bar baz	w	foo |bar baz
+b	foo bar |baz	b	foo |bar baz
+e	|foo bar	e	fo|o bar
+W over punctuation	|foo.bar baz	W	foo.bar |baz
+w stops at punctuation	|foo.bar baz	w	foo|.bar baz
+B	foo.bar |baz	B	|foo.bar baz
+count w	|a b c d	3w	a b c |d
+0	hel|lo	0	|hello
+$	|hello	$	hell|o
+^	  xy|z	^	  |xyz
+gg	a\nb\n|c	gg	|a\nb\nc
+G	|a\nb\nc	G	a\nb\n|c
+count G	|a\nb\nc	2G	a\n|b\nc
+j keeps the column	a|bc\nxyz	j	abc\nx|yz
+k to a shorter line	ab\nabc|d	k	a|b\nabcd
+f	|abc abc	fc	ab|c abc
+f then ;	|abc abc	fc;	abc ab|c
+F	abc ab|c	Fa	abc |abc
+t	|abc	tc	a|bc
+T	ab|c	Ta	a|bc
+%	|(a b)	%	(a b|)
+} paragraph	|a\nb\n\nc	}	a\nb\n|\nc
+H M L in a short file	a\n|b\nc	L	a\nb\n|c
+
+# Operators
+dw	|foo bar	dw	|bar
+de	|foo bar	de	| bar
+d$	fo|o bar	d$	f|o
+D	a|bc	D	|a
+dd	|one\ntwo\nthree	dd	|two\nthree
+2dd	|one\ntwo\nthree	2dd	|three
+dj	|one\ntwo\nthree	dj	|three
+x	|abc	x	|bc
+3x	|abcd	3x	|d
+X	ab|c	X	a|c
+cw	|a b	cwX<Esc>	|X b
+cc	  |one\ntwo	ccnew<Esc>	ne|w\ntwo
+C	a|bc	CX<Esc>	a|X
+s	|abc	sX<Esc>	|Xbc
+r	|abc	rX	|Xbc
+3r	|abcd	3rX	XX|Xd
+~	|abc	~	A|bc
+gUiw	|foo bar	gUiw	|FOO bar
+guu	|FOO Bar	guu	|foo bar
+J	|one\ntwo	J	one| two
+yy p	|one\ntwo	yyp	one\n|one\ntwo
+yw P	foo |bar	ywP	foo ba|rbar
+p after x	|ab	xp	b|a
+>>	|abc	>>	\t|abc
+<<	\t|abc	<<	|abc
+dot repeats	|a b c	dw.	|c
+dot with count	|a b c d e	dw2.	|d e
+undo	|one two	dwu	|one two
+undo then redo	|one two	dwu<C-r>	|two
+Ctrl-a	|x 7	<C-a>	x |8
+Ctrl-x	x |10	5<C-x>	x |5
+
+# Text objects
+diw	foo b|ar baz	diw	foo | baz
+daw	foo |bar baz	daw	foo |baz
+di(	x(|abc)y	di(	x(|)y
+da(	x(|abc)y	da(	x|y
+ci"	say "|hi"	ci"X<Esc>	say "|X"
+di[	a[b|c]	di[	a[|]
+dit	<a>|x</a>	dit	<a>|</a>	not supported yet: tag text objects (it, at)
+dip	|a\nb\n\nc	dip	|\nc
+
+# Visual mode
+v d	|abcdef	lvlld	a|ef
+V d	|one\ntwo\nthree	Vjd	|three
+block d	|ab\ncd	<C-v>jd	|b\nd
+v y P	|ab cd	viwy$p	ab cda|b
+v p replaces	|foo bar	yiwwviwp	foo fo|o
+v ~	|abc	vl~	|ABc
+v U	|abc	vlU	|ABc
+v o	ab|cd	vlohd	|a
+v >	|a\nb	Vj>	\t|a\n\tb
+v J	|a\nb\nc	VjjJ	a b| c
+v r	|abc	vlrX	|XXc
+gv	|ab cd	viw<Esc>wgvd	| cd
+block I	|ab\ncd	<C-v>jIX<Esc>	|Xab\nXcd
+
+# Insert mode
+i	|abc	ifoo<Esc>	fo|oabc
+a	|abc	aX<Esc>	a|Xbc
+A	|abc	Ax<Esc>	abc|x
+I	  ab|c	IX<Esc>	  |Xabc
+o	|abc	onew<Esc>	abc\nne|w
+O	|abc	Onew<Esc>	ne|w\nabc
+BS	|abc	Axy<BS><Esc>	abc|x
+Ctrl-w	|	ifoo bar<C-w><Esc>	foo| 
+Ctrl-u	|	ifoo bar<C-u><Esc>	|
+Ctrl-r register	|ab	yiwA <C-r>"<Esc>	ab a|b
+R replace	|abcd	RXY<Esc>	X|Ycd
+count insert	|	3ia<Esc>	aa|a
+
+# Registers
+named register	|foo bar	"ayiww"aP	foo fo|obar
+append to register	|a b	"ayiww"Ayiw"ap	a ba|b
+black hole	|a b	yiwwdiw"_dd""P	|b
+uppercase yank keeps	|x	"qyl"Qyl"qP	x|xx
+
+# Search
+/ forward	|foo bar foo	/foo<CR>	foo bar |foo
+/ then n wraps	|foo bar foo	/foo<CR>n	|foo bar foo
+? backward	foo bar |foo	?bar<CR>	foo |bar foo
+*	|foo bar foo	*	foo bar |foo
+#	foo bar |foo	#	|foo bar foo
+
+# Ex commands
+:d	a\n|b\nc	:2d<CR>	a\n|c
+:s	|foo foo	:s/foo/bar/<CR>	|bar foo
+:s g	|foo foo	:s/foo/bar/g<CR>	|bar bar
+:%s	|a\na	:%s/a/b/g<CR>	b\n|b
+:range d	|1\n2\n3\n4	:2,3d<CR>	1\n|4
+:m	|a\nb	:m$<CR>	b\n|a	not supported yet: :move
+:t copy	|a\nb	:t.<CR>	a\n|a\nb	not supported yet: :copy / :t
+:g d	|a1\nb\na2	:g/a/d<CR>	|b	not supported yet: :global
+:normal	|a\nb	:%normal Ax<CR>	ax\nb|x	not supported yet: :normal

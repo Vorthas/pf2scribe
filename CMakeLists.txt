@@ -8,8 +8,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets)
 
-add_executable(pf2scribe
-    src/main.cpp
+# Everything but main() is a library, so the tests (tests/) can use the same
+# code without compiling it again.
+add_library(pf2scribe_core STATIC
     src/Appearance.cpp
     src/Appearance.h
     src/MainWindow.cpp
@@ -51,16 +52,19 @@ add_executable(pf2scribe
     src/Widgets/TocPanel.h
 )
 
+add_executable(pf2scribe src/main.cpp)
+target_link_libraries(pf2scribe PRIVATE pf2scribe_core)
+
 # Includes are written relative to src/ ("Rendering/PageLayout.h").
-target_include_directories(pf2scribe PRIVATE src)
-target_link_libraries(pf2scribe PRIVATE Qt6::Widgets)
+target_include_directories(pf2scribe_core PUBLIC src)
+target_link_libraries(pf2scribe_core PUBLIC Qt6::Widgets)
 
 # Fontconfig (Linux): to fix the metadata of installed fonts as well, see
 # fixInstalledFonts() in src/Rendering/Fonts.cpp.
 find_package(Fontconfig)
 if(Fontconfig_FOUND)
-    target_link_libraries(pf2scribe PRIVATE Fontconfig::Fontconfig)
-    target_compile_definitions(pf2scribe PRIVATE SCRIBE_HAVE_FONTCONFIG)
+    target_link_libraries(pf2scribe_core PUBLIC Fontconfig::Fontconfig)
+    target_compile_definitions(pf2scribe_core PUBLIC SCRIBE_HAVE_FONTCONFIG)
 endif()
 
 # Fonts baked into the executable (available at runtime as :/fonts/...).
@@ -97,8 +101,18 @@ if(SCRIBE_FONT_FILES)
         FILES ${SCRIBE_FONT_FILES})
 endif()
 
-if(MSVC)
-    target_compile_options(pf2scribe PRIVATE /W4)
-else()
-    target_compile_options(pf2scribe PRIVATE -Wall -Wextra)
+foreach(target pf2scribe_core pf2scribe)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+endforeach()
+
+# Tests, off by default so a normal build stays quick. Build and run them:
+#   ./build.sh -DSCRIBE_BUILD_TESTS=ON && ctest --test-dir build
+option(SCRIBE_BUILD_TESTS "Build the tests (run them with ctest)" OFF)
+if(SCRIBE_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()

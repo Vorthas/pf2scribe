@@ -87,6 +87,15 @@ author handle "Vorthas"; every source file starts with:
 
 ## Testing approach
 
+- `tests/` holds the automated tests, built with `-DSCRIBE_BUILD_TESTS=ON`
+  and run with `ctest --test-dir build` (offscreen, scratch HOME and
+  XDG_CONFIG_HOME). `tests/VimTests/`: VimEngineTests (the cases in
+  engine_cases.txt, whose expected results come from real Vim via
+  check_with_vim.py, plus key-press tests) and VimEditorTests (the editor's
+  right-click and Edit menus in Vim mode). A fifth column in
+  engine_cases.txt marks a known gap (an expected failure). Add a case
+  there, with check_with_vim.py --update, whenever Vim mode changes.
+
 - Offscreen harnesses (`QT_QPA_PLATFORM=offscreen`) linking `src/` (minus
   main.cpp) in a scratch folder; build each in a fresh build directory if
   automoc goes stale. Run from the project root so `./fonts` loads, and
