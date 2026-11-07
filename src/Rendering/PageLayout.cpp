@@ -604,6 +604,11 @@ namespace scribe
             // One image pixel is one CSS pixel, 0.75pt, and
             // ".page img { max-width: 100% }".
             QSizeF size = image.size() * 0.75;
+            QStringList &list = image.isNull() ? missingImages_ : images_;
+            if (!list.contains(name))
+            {
+                list << name;
+            }
             if (image.isNull())
             {
                 size = QSizeF(std::min(width, 12 * kRem), 2.5 * kRem);

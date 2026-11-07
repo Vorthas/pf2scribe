@@ -238,6 +238,12 @@ namespace scribe
         // by index) starts; invalid if it isn't on any page.
         const std::vector<TextPoint> &tocPoints() const { return tocPoints_; }
 
+        // The images the document refers to, by the name used in the
+        // markdown: those loaded, and those not found (drawn as a
+        // placeholder).
+        const QStringList &images() const { return images_; }
+        const QStringList &missingImages() const { return missingImages_; }
+
         private:
         struct ColCursor
         {
@@ -309,6 +315,8 @@ namespace scribe
         // Image files by the name used in the markdown (empty: not found).
         // The images themselves are in ImageCache, shared by all layouts.
         QHash<QString, QString> imagePaths_;
+        QStringList images_;        // see images()
+        QStringList missingImages_; // see missingImages()
         // Room taken by the sidebar of the band being laid out, by page:
         // what the text beside it flows around, gaps included.
         std::map<int, std::vector<QRectF>> obstacles_;

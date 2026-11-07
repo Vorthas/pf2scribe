@@ -95,6 +95,12 @@ author handle "Vorthas"; every source file starts with:
   right-click and Edit menus in Vim mode). A fifth column in
   engine_cases.txt marks a known gap (an expected failure). Add a case
   there, with check_with_vim.py --update, whenever Vim mode changes.
+  `tests/RenderTests/`: renders samples/showcase.md in every theme (with and
+  without compact spacing) and checks what holds on any machine: no blank
+  pages, every paragraph's last word on a page, every contents entry placed,
+  every image found (showcase-drake.png loaded, none drawn as a placeholder;
+  PageLayout::images()/missingImages()), identical pixels when built twice. No stored page images (they depend on
+  the installed fonts).
 
 - Offscreen harnesses (`QT_QPA_PLATFORM=offscreen`) linking `src/` (minus
   main.cpp) in a scratch folder; build each in a fresh build directory if
