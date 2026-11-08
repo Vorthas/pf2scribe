@@ -1824,9 +1824,11 @@ namespace scribe
                 const QTextCharFormat format = fragment.charFormat();
                 if (format.objectType() == TraitBadge::kObjectType)
                 {
+                    // One word per badge: Qt runs identical neighbours
+                    // (the same trait twice) together in one fragment.
                     const QString word = TraitBadge::text(format);
-                    if (!word.isEmpty())
-                        add(word + QLatin1Char(' '), s);
+                    for (int pos = s; pos < e && !word.isEmpty(); ++pos)
+                        add(word + QLatin1Char(' '), pos);
                 }
                 else if (!format.isImageFormat())
                 {

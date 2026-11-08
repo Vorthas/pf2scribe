@@ -2,4 +2,5 @@
 find_package(Qt6 REQUIRED COMPONENTS Test)
 
 add_subdirectory(VimTests)
+add_subdirectory(AppTests)
 add_subdirectory(RenderTests)

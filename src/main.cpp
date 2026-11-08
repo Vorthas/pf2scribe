@@ -4,6 +4,7 @@
 #include "Appearance.h"
 #include "MainWindow.h"
 #include "Rendering/Fonts.h"
+#include "SettingsMigration.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -12,23 +13,6 @@
 
 namespace
 {
-    // Settings saved under the program's earlier name are carried over once,
-    // the first time it runs as pf2scribe. The old file is left in place.
-    void migrateSettings()
-    {
-        QSettings settings;
-        if (!settings.allKeys().isEmpty())
-        {
-            return;
-        }
-        const QSettings old(QStringLiteral("PF2eScribeNative"),
-                            QStringLiteral("Pathfinder 2e Scribe (Native)"));
-        for (const QString &key : old.allKeys())
-        {
-            settings.setValue(key, old.value(key));
-        }
-    }
-
     // Some GTK themes give Qt's GTK platform theme fully transparent
     // background colours (window, base, button). Main windows still look
     // right, but popups such as a combo box's list then show the form

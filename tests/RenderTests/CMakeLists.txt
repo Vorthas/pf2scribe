@@ -9,3 +9,14 @@ add_test(NAME RenderTests COMMAND RenderTests WORKING_DIRECTORY ${CMAKE_SOURCE_D
 set_tests_properties(RenderTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_CURRENT_BINARY_DIR}/home;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config"
     TIMEOUT 120)
+
+# Trait badge rows and box styles: self-contained documents, checked for what
+# holds whatever the fonts (positions relative to each other, colours).
+foreach(suite TraitRowTests BoxStyleTests)
+    add_executable(${suite} ${suite}.cpp RenderTestHelpers.h)
+    target_link_libraries(${suite} PRIVATE pf2scribe_core Qt6::Test)
+    add_test(NAME ${suite} COMMAND ${suite} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(${suite} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_CURRENT_BINARY_DIR}/home-${suite};XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config-${suite}"
+        TIMEOUT 120)
+endforeach()

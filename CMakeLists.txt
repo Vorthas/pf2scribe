@@ -15,6 +15,8 @@ add_library(pf2scribe_core STATIC
     src/Appearance.h
     src/MainWindow.cpp
     src/MainWindow.h
+    src/SettingsMigration.cpp
+    src/SettingsMigration.h
     src/Editor/CodeEditor.cpp
     src/Editor/CodeEditor.h
     src/Editor/FindBar.cpp

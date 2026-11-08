@@ -537,6 +537,20 @@ void MainWindow::setupActions()
 
 MainWindow::~MainWindow()
 {
+    // Nothing from outside may call in while the window is torn down:
+    // QWidget's destructor hides it, which moves the focus and fires
+    // QApplication::focusChanged, and our handler would then use members
+    // already destroyed (a use-after-free when a text field such as the
+    // contents filter had the focus). Those connections only go in
+    // QObject's destructor, too late.
+    disconnect(qApp, nullptr, this, nullptr);
+    QGuiApplication::clipboard()->disconnect(this);
+    for (const QMetaObject::Connection &connection : std::as_const(fieldConnections_))
+    {
+        disconnect(connection);
+    }
+    fieldConnections_.clear();
+
     if (cancel_)
     {
         cancel_->store(true);

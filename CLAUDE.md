@@ -99,7 +99,16 @@ author handle "Vorthas"; every source file starts with:
   without compact spacing) and checks what holds on any machine: no blank
   pages, every paragraph's last word on a page, every contents entry placed,
   every image found (showcase-drake.png loaded, none drawn as a placeholder;
-  PageLayout::images()/missingImages()), identical pixels when built twice. No stored page images (they depend on
+  PageLayout::images()/missingImages()), identical pixels when built twice.
+  Also in tests/RenderTests/: TraitRowTests (badges squeezed before a row
+  wraps; wraps between whole badges) and BoxStyleTests (box colours, sample
+  vs note headings), on documents written in the test.
+  `tests/AppTests/`: EditMenuTests, FindBarTests, ThemesMenuTests,
+  PanelTests, SettingsMigrationTests (one program each; AppTestHelpers.h
+  opens the main window with clean settings).
+  New tests: check they can fail (break the feature in a scratch copy of
+  src/), and run them once under AddressSanitizer with a fresh HOME: that is
+  how a use-after-free in ~MainWindow was found. No stored page images (they depend on
   the installed fonts).
 
 - Offscreen harnesses (`QT_QPA_PLATFORM=offscreen`) linking `src/` (minus
