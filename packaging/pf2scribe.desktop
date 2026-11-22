@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Scribe for Pathfinder 2e
+GenericName=Document Editor
+Comment=Write Pathfinder 2e style pages and export them to PDF
+Exec=pf2scribe
+Icon=pf2scribe
+Terminal=false
+Categories=Game;RolePlaying;
+Keywords=Pathfinder;PF2e;scribe;homebrew;markdown;RPG;
