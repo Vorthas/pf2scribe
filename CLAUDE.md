@@ -15,6 +15,7 @@ author handle "Vorthas"; every source file starts with:
 - When a user preference conflicts with AoN wording (e.g., Recall Knowledge, flat-check phrasing), ask rather than defaulting to AoN.
 - For larger features, write a phased plan first. After implementing, update the plan and history docs.
 - Test theming and appearance changes in the real environment (with QT_STYLE_OVERRIDE set), not only offscreen.
+- `src/Rendering/` is shared with pf2monster (`../PF2eMonsterBuilderNative/src/Rendering/`): the two copies should stay similar if not identical. Treat every rendering change as a shared change: mark it as such in plans and reviews, and carry it to the other copy (or list it as a pending sync). App-specific files: PdfOutline here, Statblock there.
 
 ## Build and layout
 
@@ -55,7 +56,9 @@ author handle "Vorthas"; every source file starts with:
 - Goal: render very close to scribe.pf2.tools ("very similar, not 100%").
   Native-only extras are deliberate (text wrapping around sidebars and image
   outlines, boxes split across pages, themes, compact spacing, contents
-  panel, PDF bookmarks, find in pages).
+  panel, PDF bookmarks, find in pages, and a stat block's plain info line
+  under its traits sitting tight against the lines after it, as Paizo prints
+  it, where the website leaves a gap; chosen 2026-12-08).
 - Never push without the user saying so. No surprise deletions (no `rm` on
   their files or renders; write test output to fresh folders).
 - Tests never touch the user's settings: `XDG_CONFIG_HOME` pointing at a

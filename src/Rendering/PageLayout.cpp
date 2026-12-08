@@ -418,6 +418,27 @@ namespace scribe
         return layout;
     }
 
+    qreal PageLayout::contentHeight(int index) const
+    {
+        const Page &page = pages_.at(static_cast<size_t>(index));
+        qreal bottom = 0;
+        for (const auto *items : {&page.items, &page.overlayItems})
+        {
+            for (const Placement &item : *items)
+            {
+                bottom = std::max(bottom, item.dest.y() + item.source.height() + item.bleedBottom);
+            }
+        }
+        for (const auto *decos : {&page.decos, &page.overlayDecos})
+        {
+            for (const BoxDeco &deco : *decos)
+            {
+                bottom = std::max(bottom, deco.rect.bottom());
+            }
+        }
+        return bottom;
+    }
+
     void PageLayout::moveToThread(QThread *thread)
     {
         for (const auto &doc : docs_)

@@ -808,8 +808,15 @@ namespace scribe
         bool prevText = false; // paragraph or list item
         bool prevHang = false; // previous paragraph was a "hang" one
         qreal prevBottom = 0;  // bottom margin of the previous block, in pt
+        // A statblock's plain line right under its traits (the monster's
+        // Info, "Male dwarf warrior") sits tight against the lines after
+        // it, as Paizo prints it: no gap below it.
+        bool prevTraitsRow = false;
+        bool prevInfoLine = false;
         for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
         {
+            const bool traitsRow = b.blockFormat().boolProperty(kTraitsRow);
+            bool infoLine = false;
             const int level = b.blockFormat().headingLevel();
             QTextBlockFormat blockFormat;
             QTextCharFormat charFormat;
@@ -945,6 +952,8 @@ namespace scribe
                 prevHeading = false;
                 prevText = false;
                 prevBottom = 0;
+                prevTraitsRow = false;
+                prevInfoLine = false;
                 continue;
             }
             else
@@ -997,7 +1006,8 @@ namespace scribe
                         start.fragment().charFormat().fontWeight() >=
                             QFont::Bold;
                     qreal top = style.paraTop;
-                    if (prevTight)
+                    infoLine = role == Role::Item && prevTraitsRow && !hang;
+                    if (prevTight || prevInfoLine)
                     {
                         top = 0;
                     }
@@ -1011,7 +1021,7 @@ namespace scribe
                     const bool listNext =
                         b.next().isValid() && b.next().textList();
                     blockFormat.setBottomMargin(
-                        listNext ? 0 : style.paraBottom * k);
+                        listNext || infoLine ? 0 : style.paraBottom * k);
 
                     // Scribe marks paragraphs that open with bold text
                     // ("**Version 2.4** ...") as "hang": wrapped lines are
@@ -1041,6 +1051,8 @@ namespace scribe
                        !b.blockFormat().hasProperty(
                            QTextFormat::BlockTrailingHorizontalRulerWidth);
             prevBottom = blockFormat.bottomMargin() / k;
+            prevTraitsRow = traitsRow;
+            prevInfoLine = infoLine;
             if (lineBox > 0)
             {
                 blockFormat.setProperty(kBaselineShift,

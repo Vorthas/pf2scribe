@@ -212,6 +212,12 @@ namespace scribe
         void moveToThread(QThread *thread);
 
         const PageSpec &spec() const { return spec_; }
+        // The lowest point anything is drawn on page `index`, in points.
+        qreal contentHeight(int index) const;
+        // Cuts every page to `height` points: a statblock alone gets a page
+        // as tall as its content (see contentHeight()). Call before the
+        // layout is shared with other threads.
+        void setPageHeight(qreal height) { spec_.height = height; }
         const std::vector<Page> &pages() const { return pages_; }
 
         // Paints page `index` with the origin at the page's top-left, in
