@@ -9,13 +9,9 @@
 #include <QElapsedTimer>
 #include <QMainWindow>
 #include <QString>
-#include <QThreadPool>
-#include <QTimer>
 
 #include <array>
-#include <atomic>
 #include <memory>
-#include <optional>
 
 class CodeEditor;
 class FileTree;
@@ -28,6 +24,11 @@ class QSplitter;
 class PreviewFindBar;
 class TocPanel;
 class PreviewWidget;
+namespace scribe
+{
+    class RenderScheduler;
+    struct Render;
+} // namespace scribe
 
 class MainWindow : public QMainWindow
 {
@@ -52,20 +53,7 @@ class MainWindow : public QMainWindow
     void openFolder();
 
     private:
-    // A finished layout of the text as it was when its build started.
-    struct Rendered
-    {
-        std::shared_ptr<const scribe::PageLayout> layout;
-        QString title;
-        QString warning;
-        QList<scribe::TocEntry> toc;
-        int generation = 0;
-    };
-
-    void startBuild(bool showAtOnce);
-    void buildFinished(const Rendered &result);
-    void showPending();
-    void present(const Rendered &result);
+    void present(const scribe::Render &render);
     void setupActions();
     bool writeFile(const QString &path);
     bool maybeSave();
@@ -148,18 +136,10 @@ class MainWindow : public QMainWindow
     // were measured on a maximised 2560 px wide window.
     std::array<double, 4> panelShares_{0.0675, 0.505, 0.0925, 0.335};
 
-    // Layouts are built on worker threads while the preview keeps showing
-    // the last one, which is swapped for the new one when typing pauses.
-    QThreadPool builders_;
-    QTimer buildTimer_; // a short pause after a keystroke before building
-    QTimer swapTimer_;  // shows a finished build once typing has paused
-    QElapsedTimer sinceEdit_;
-    int generation_ = 0;       // of the newest build started
-    int showAtOnce_ = -1;      // a build to show without waiting for a pause
-    std::shared_ptr<std::atomic<bool>> cancel_; // of the newest build
-    std::optional<Rendered> pending_;           // done, waiting for a pause
+    // Lays the text out in the background; the preview keeps showing the
+    // last layout until typing pauses.
+    std::unique_ptr<scribe::RenderScheduler> renderer_;
 
-    std::shared_ptr<const scribe::PageLayout> layout_;
     QString currentFile_;
     QString docTitle_;
 };

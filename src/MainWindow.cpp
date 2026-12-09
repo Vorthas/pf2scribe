@@ -7,6 +7,7 @@
 #include "Editor/CodeEditor.h"
 #include "Editor/FindBar.h"
 #include "Rendering/PdfOutline.h"
+#include "Rendering/RenderScheduler.h"
 #include "Rendering/ScribeParser.h"
 #include "VimEngine/VimEngine.h"
 #include "Widgets/FileTree.h"
@@ -50,11 +51,6 @@
 
 namespace
 {
-    // After a keystroke, how long to wait before starting a layout, and how
-    // long typing must have paused before a finished one is shown (ms).
-    constexpr int kBuildDelay = 100;
-    constexpr qint64 kQuietBeforeSwap = 300;
-
     const char *kStarterText = R"(watermark (
 Scribe for Pathfinder 2e: text that appears at the top of every page.
 )
@@ -187,28 +183,23 @@ MainWindow::MainWindow()
         fileTree_->setRoot(folder);
     }
 
-    // One build thread for the whole session: layouts it built keep using
-    // its font engines, which die with the thread (see textEngineMutex()).
-    // A new build waits for a cancelled one, which stops within a band.
-    builders_.setMaxThreadCount(1);
-    builders_.setExpiryTimeout(-1);
-    buildTimer_.setSingleShot(true);
-    buildTimer_.setInterval(kBuildDelay);
-    connect(&buildTimer_, &QTimer::timeout, this, [this] { startBuild(false); });
-    swapTimer_.setSingleShot(true);
-    connect(&swapTimer_, &QTimer::timeout, this, &MainWindow::showPending);
-    sinceEdit_.start();
-    connect(editor_, &QPlainTextEdit::textChanged, this, [this] {
-        // Anything built or being built is out of date now.
-        sinceEdit_.restart();
-        if (cancel_)
-        {
-            cancel_->store(true);
-        }
-        pending_.reset();
-        swapTimer_.stop();
-        buildTimer_.start();
+    // Each build lays out a copy of the text as it is when the build starts.
+    renderer_ = std::make_unique<scribe::RenderScheduler>([this] {
+        return scribe::BuildJob([text = editor_->toPlainText(), theme = theme(),
+                                 dir = documentDir()](const std::atomic<bool> *cancel) {
+            const scribe::Document doc = scribe::parse(text);
+            scribe::Render render;
+            render.layout =
+                scribe::PageLayout::build(doc, scribe::PageSpec{}, theme, dir, cancel);
+            render.title = doc.title.simplified();
+            render.warning = doc.warnings.value(0);
+            render.toc = doc.toc;
+            return render;
+        });
     });
+    connect(renderer_.get(), &scribe::RenderScheduler::shown, this, &MainWindow::present);
+    connect(editor_, &QPlainTextEdit::textChanged, renderer_.get(),
+            &scribe::RenderScheduler::edited);
     connect(editor_->document(), &QTextDocument::modificationChanged, this,
             [this] { updateWindowTitle(); });
 
@@ -550,105 +541,28 @@ MainWindow::~MainWindow()
         disconnect(connection);
     }
     fieldConnections_.clear();
-
-    if (cancel_)
-    {
-        cancel_->store(true);
-    }
-    builders_.waitForDone();
-    // Layouts go before the build thread does (with builders_), as they
-    // use its font engines; the preview is only deleted after that.
-    preview_->setPageLayout(nullptr);
-    pending_.reset();
-    layout_.reset();
+    // renderer_ cancels its build as it goes. The layouts it handed out
+    // keep its thread alive, so they may go later, with the preview.
 }
 
 void MainWindow::relayout()
 {
-    startBuild(true);
+    renderer_->rebuildNow();
 }
 
-// Lays out a snapshot of the text on a worker thread, cancelling the build
-// before it. `showAtOnce`: show the result as soon as it's done, instead of
-// waiting for typing to pause (opening a file, changing colours, ...).
-void MainWindow::startBuild(bool showAtOnce)
+void MainWindow::present(const scribe::Render &render)
 {
-    buildTimer_.stop();
-    swapTimer_.stop();
-    pending_.reset();
-    if (cancel_)
-    {
-        cancel_->store(true);
-    }
-    cancel_ = std::make_shared<std::atomic<bool>>(false);
-    const int generation = ++generation_;
-    if (showAtOnce)
-    {
-        showAtOnce_ = generation;
-    }
+    preview_->setPageLayout(render.layout); // the previous layout is freed here
+    tocPanel_->setContents(render.toc, render.layout->tocPoints());
 
-    builders_.start([this, generation, cancel = cancel_,
-                     text = editor_->toPlainText(), theme = theme(),
-                     dir = documentDir()] {
-        const scribe::Document doc = scribe::parse(text);
-        std::shared_ptr<scribe::PageLayout> layout = scribe::PageLayout::build(
-            doc, scribe::PageSpec{}, theme, dir, cancel.get());
-        if (!layout)
-        {
-            return; // cancelled
-        }
-        layout->moveToThread(QCoreApplication::instance()->thread());
-        const Rendered result{std::move(layout), doc.title.simplified(),
-                              doc.warnings.value(0), doc.toc, generation};
-        QMetaObject::invokeMethod(
-            this, [this, result] { buildFinished(result); },
-            Qt::QueuedConnection);
-    });
-}
-
-void MainWindow::buildFinished(const Rendered &result)
-{
-    if (result.generation != generation_)
-    {
-        return; // a newer build is on its way
-    }
-    pending_ = result;
-    showPending();
-}
-
-// Shows the finished build, once there has been no typing for a moment, so
-// the preview doesn't change under a sentence being written.
-void MainWindow::showPending()
-{
-    if (!pending_)
-    {
-        return;
-    }
-    const qint64 quiet = sinceEdit_.elapsed();
-    if (pending_->generation != showAtOnce_ && quiet < kQuietBeforeSwap)
-    {
-        swapTimer_.start(static_cast<int>(kQuietBeforeSwap - quiet));
-        return;
-    }
-    const Rendered result = *pending_;
-    pending_.reset();
-    present(result);
-}
-
-void MainWindow::present(const Rendered &result)
-{
-    layout_ = result.layout; // the previous layout is freed here
-    preview_->setPageLayout(layout_);
-    tocPanel_->setContents(result.toc, layout_->tocPoints());
-
-    docTitle_ = result.title;
+    docTitle_ = render.title;
     updateWindowTitle();
 
     QString status =
-        tr("%n page(s)", nullptr, static_cast<int>(layout_->pages().size()));
-    if (!result.warning.isEmpty())
+        tr("%n page(s)", nullptr, static_cast<int>(render.layout->pages().size()));
+    if (!render.warning.isEmpty())
     {
-        status += QStringLiteral("  |  ") + result.warning;
+        status += QStringLiteral("  |  ") + render.warning;
     }
     if (!exporting_) // keep "Exporting ..." up
     {

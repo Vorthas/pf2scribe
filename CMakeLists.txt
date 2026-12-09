@@ -31,6 +31,8 @@ add_library(pf2scribe_core STATIC
     src/Rendering/PageLayout.h
     src/Rendering/PdfOutline.cpp
     src/Rendering/PdfOutline.h
+    src/Rendering/RenderScheduler.cpp
+    src/Rendering/RenderScheduler.h
     src/Rendering/ScribeParser.cpp
     src/Rendering/ScribeParser.h
     src/Rendering/Theme.cpp

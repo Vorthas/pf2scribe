@@ -71,13 +71,15 @@ author handle "Vorthas"; every source file starts with:
 
 ## Technical lessons (read before touching these areas)
 
-- Threads and fonts: layouts are built on one long-lived worker thread
-  (`builders_`, max 1 thread, expiry -1) while the preview shows the last
-  one; generation numbers, cancel flags, swap after a quiet pause. Qt font
+- Threads and fonts: `Rendering/RenderScheduler` (shared code) builds
+  layouts on one long-lived std::thread while the preview shows the last
+  one: generations, cancel flags, show after a quiet pause. Qt font
   engines/FreeType are per thread, so anything that reads or paints a
   background-built layout takes `textEngineMutex()` (a fair lock in
-  PageLayout), the build thread must outlive every layout, and PDF export
-  builds on the GUI thread. Breaking this caused FreeType segfaults.
+  PageLayout), and PDF export builds on the GUI thread. Every layout the
+  scheduler hands out holds a reference to its thread, so the thread
+  outlives every layout whatever order things are freed in. Breaking these
+  rules caused FreeType segfaults.
 - Lazy layout: Qt lays out ~1000 characters at once and the rest on a timer
   that never runs here. Any edit after setTextWidth, or geometry read, needs
   `frameBoundingRect(rootFrame)` first, or long stat blocks lose their end.
@@ -112,7 +114,9 @@ author handle "Vorthas"; every source file starts with:
   PageLayout::images()/missingImages()), identical pixels when built twice.
   Also in tests/RenderTests/: TraitRowTests (badges squeezed before a row
   wraps; wraps between whole badges; badge colours; end caps),
-  BoxStyleTests (box colours, sample vs note headings) and ContentsTests
+  BoxStyleTests (box colours, sample vs note headings), RenderSchedulerTests
+  (when builds start and show, stale renders dropped, cancelling, layouts
+  keeping the thread alive; fake build jobs behind a gate) and ContentsTests
   (contents entries at their headings, PDF outline and pdfmark output), on
   documents written in the test. Colour checks compare against Theme
   fields, never the function under test.
@@ -124,9 +128,6 @@ author handle "Vorthas"; every source file starts with:
   PreviewFindBarTests, ContentsPanelTests (TocPanel, clicks into the
   preview/editor, exported PDF bookmarks; QtPdf optional) (one program
   each; AppTestHelpers.h opens the main window with clean settings).
-  The scheduler's stale-generation check and its pending reset on typing
-  can't be seen from outside the window: untested until the scheduling
-  moves out of MainWindow.
 - Page hashes before/after a change: `tests/RenderHashes/compare_renders.sh
   [COMMIT]` (default HEAD) builds RenderHashes against that commit's src/
   and the working tree, hashes every page of frozen copies of samples/*.md

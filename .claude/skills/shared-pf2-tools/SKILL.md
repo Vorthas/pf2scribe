@@ -16,8 +16,12 @@ thread. In pf2scribe this caused segfaults in FreeType (2026-10-02): the
 thread pool retired the idle worker after 30 s and freed FreeType data under
 the shown layout, and building while painting raced on the same engines.
 
-- One long-lived build thread: QThreadPool max 1, expiry -1. It must outlive
-  every layout (layouts are released in ~MainWindow).
+- One long-lived build thread that outlives every layout. In pf2scribe,
+  `Rendering/RenderScheduler` owns it (a std::thread) and every layout it
+  hands out holds a reference to it, so no teardown order is needed. Until
+  pf2monster adopts it (pending sync, with a quiet spell of 0), pf2monster
+  uses QThreadPool max 1, expiry -1, and releases layouts in ~MainWindow
+  before the pool.
 - Take `textEngineMutex()` (a fair lock in PageLayout) around anything that
   reads or paints a background-built layout; PageLayout takes it per band in
   run(), in every public method and in its destructor.
