@@ -8,7 +8,10 @@
 //     (narrower badges, still one line) before it ever wraps;
 //   - a row that wraps does so between whole badges: every line starts at
 //     the row's left edge (the end caps go with the first and last badge,
-//     so a cap is never alone on a line).
+//     so a cap is never alone on a line);
+//   - copied (and searched) text is the traits in capitals, one word each;
+//   - each kind of trait has its theme's colour, and only the first and
+//     last badges carry the end caps.
 
 #include "RenderTestHelpers.h"
 
@@ -56,6 +59,10 @@ class TraitRowTests : public QObject
     Q_OBJECT
 
     private slots:
+    void rowText();
+    void badgeColours_data();
+    void badgeColours();
+    void endCapsOnFirstAndLast();
     void singleBadge();
     void squeezedBeforeWrapping();
     void wrapsBetweenWholeBadges();
@@ -128,6 +135,129 @@ void TraitRowTests::wrapsBetweenWholeBadges()
         }
         QVERIFY(lines >= 2);
     }
+}
+
+namespace
+{
+    // A row of mixed traits: uncommon, size, a plain one twice, alignment,
+    // rare, unique (each kind takes its own colour).
+    const QString kMixed = QStringLiteral(
+        "item(\n# Thing\n## Creature 1\n-\n;Uncommon,Large,Dragon,Dragon,NE,Rare,Unique,Fire\n"
+        "**Perception** +1\n)\n");
+    const QStringList kMixedNames{"UNCOMMON", "LARGE", "DRAGON", "DRAGON", "NE", "RARE", "UNIQUE", "FIRE"};
+    constexpr qreal kScale = 4; // pixels per point
+
+    // Each badge's left edge and line, in row order.
+    std::vector<rendertest::Spot> spots(const scribe::PageLayout &l)
+    {
+        std::vector<rendertest::Spot> out;
+        for (const QString &name : kMixedNames)
+        {
+            for (const rendertest::Spot &s : rendertest::find(l, name + QLatin1Char(' ')))
+            {
+                const bool seen = std::any_of(out.begin(), out.end(), [&](const rendertest::Spot &o) {
+                    return qAbs(o.rect.left() - s.rect.left()) < 0.01;
+                });
+                if (!seen)
+                {
+                    out.push_back(s);
+                    break;
+                }
+            }
+        }
+        std::sort(out.begin(), out.end(), [](const rendertest::Spot &a, const rendertest::Spot &b) {
+            return a.rect.left() < b.rect.left();
+        });
+        return out;
+    }
+
+    // The colour `dx` points right of `spot`'s left edge, at the badge's
+    // middle height.
+    QColor colourAt(const QImage &page, const rendertest::Spot &spot, qreal dx)
+    {
+        return page.pixelColor(QPointF((spot.rect.left() + dx) * kScale,
+                                       spot.rect.center().y() * kScale).toPoint());
+    }
+
+    bool close(const QColor &a, const QColor &b)
+    {
+        return qAbs(a.red() - b.red()) <= 3 && qAbs(a.green() - b.green()) <= 3 &&
+               qAbs(a.blue() - b.blue()) <= 3;
+    }
+} // namespace
+
+void TraitRowTests::rowText()
+{
+    const auto l = rendertest::layout(kMixed);
+    const QString text = l->plainText().text;
+    QVERIFY2(text.contains(kMixedNames.join(QLatin1Char(' ')) + QLatin1Char(' ')), qPrintable(text));
+}
+
+void TraitRowTests::badgeColours_data()
+{
+    QTest::addColumn<QString>("theme");
+    for (const scribe::Theme::Preset &preset : scribe::Theme::presets())
+    {
+        QTest::newRow(preset.key) << QString::fromLatin1(preset.key);
+    }
+}
+
+void TraitRowTests::badgeColours()
+{
+    QFETCH(QString, theme);
+    const scribe::Theme t = scribe::Theme::preset(theme);
+    const auto l = rendertest::layout(kMixed, theme);
+    const auto row = spots(*l);
+    QCOMPARE(static_cast<int>(row.size()), static_cast<int>(kMixedNames.size()));
+    const QImage page = rendertest::paint(*l, row.front().page, kScale);
+    // In the padding left of each badge's text, past its border; the first
+    // badge also has the end cap before it.
+    const qreal border = 0.1 * scribe::kRem;
+    const qreal cap = 2.25;
+    for (size_t i = 0; i < row.size(); ++i)
+    {
+        const QString name = kMixedNames[static_cast<qsizetype>(i)];
+        const qreal dx = (i == 0 ? cap : 0) + border + 1.5;
+        const QColor got = colourAt(page, row[i], dx);
+        // By kind, from the theme's colours (not traitColor(), which is
+        // what's being checked).
+        const QColor want = name == QStringLiteral("UNCOMMON") ? t.traitUncommon
+                            : name == QStringLiteral("RARE")   ? t.traitRare
+                            : name == QStringLiteral("UNIQUE") ? t.traitUnique
+                            : name == QStringLiteral("LARGE")  ? t.traitSize
+                            : name == QStringLiteral("NE")     ? t.traitAlignment
+                                                               : t.traitFill;
+        QVERIFY2(close(got, want), qPrintable(QStringLiteral("%1: %2, want %3")
+                                                  .arg(name, got.name(), want.name())));
+    }
+}
+
+void TraitRowTests::endCapsOnFirstAndLast()
+{
+    const scribe::Theme t = scribe::Theme::pathfinder();
+    const auto l = rendertest::layout(kMixed);
+    const auto row = spots(*l);
+    QCOMPARE(static_cast<int>(row.size()), static_cast<int>(kMixedNames.size()));
+    const QImage page = rendertest::paint(*l, row.front().page, kScale);
+    // 2 pt in: inside the first badge's cap (cap 2.25 pt + border), but past
+    // a middle badge's border (1 pt) into its fill.
+    QVERIFY(close(colourAt(page, row.front(), 2), t.traitBorder));
+    for (size_t i = 1; i < row.size(); ++i)
+    {
+        QVERIFY2(!close(colourAt(page, row[i], 2), t.traitBorder),
+                 qPrintable(kMixedNames[static_cast<qsizetype>(i)]));
+    }
+    // The last badge ends with a cap: walk right from its start to the
+    // page background; the 1.5 pt just before that is the cap.
+    const rendertest::Spot &last = row.back();
+    const qreal middle = last.rect.center().y() * kScale;
+    qreal right = last.rect.left();
+    while (right < l->spec().width &&
+           !close(page.pixelColor(QPointF(right * kScale, middle).toPoint()), t.pageBg))
+    {
+        right += 0.25;
+    }
+    QVERIFY(close(page.pixelColor(QPointF((right - 1.5) * kScale, middle).toPoint()), t.traitBorder));
 }
 
 RENDER_TEST_MAIN(TraitRowTests)

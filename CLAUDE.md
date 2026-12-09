@@ -111,11 +111,27 @@ author handle "Vorthas"; every source file starts with:
   every image found (showcase-drake.png loaded, none drawn as a placeholder;
   PageLayout::images()/missingImages()), identical pixels when built twice.
   Also in tests/RenderTests/: TraitRowTests (badges squeezed before a row
-  wraps; wraps between whole badges) and BoxStyleTests (box colours, sample
-  vs note headings), on documents written in the test.
+  wraps; wraps between whole badges; badge colours; end caps),
+  BoxStyleTests (box colours, sample vs note headings) and ContentsTests
+  (contents entries at their headings, PDF outline and pdfmark output), on
+  documents written in the test. Colour checks compare against Theme
+  fields, never the function under test.
+  `tests/ParserTests/`: ScribeParserTests (blocks, boxes, sections, line
+  handling, contents entries).
   `tests/AppTests/`: EditMenuTests, FindBarTests, ThemesMenuTests,
-  PanelTests, SettingsMigrationTests (one program each; AppTestHelpers.h
-  opens the main window with clean settings).
+  PanelTests, SettingsMigrationTests, RenderSchedulingTests (quiet swap,
+  newest text wins, theme/open shown at once, closing mid-render),
+  PreviewFindBarTests, ContentsPanelTests (TocPanel, clicks into the
+  preview/editor, exported PDF bookmarks; QtPdf optional) (one program
+  each; AppTestHelpers.h opens the main window with clean settings).
+  The scheduler's stale-generation check and its pending reset on typing
+  can't be seen from outside the window: untested until the scheduling
+  moves out of MainWindow.
+- Page hashes before/after a change: `tests/RenderHashes/compare_renders.sh
+  [COMMIT]` (default HEAD) builds RenderHashes against that commit's src/
+  and the working tree, hashes every page of frozen copies of samples/*.md
+  in every theme, with and without compact spacing, and lists what
+  differs (exit 0 when identical). Not run by ctest.
   New tests: check they can fail (break the feature in a scratch copy of
   src/), and run them once under AddressSanitizer with a fresh HOME: that is
   how a use-after-free in ~MainWindow was found. No stored page images (they depend on

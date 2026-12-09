@@ -53,10 +53,10 @@ void BoxStyleTests::boxes()
     const struct
     {
         const char *word;
-        scribe::Role role;
-    } boxes[] = {{"InfoBody", scribe::Role::Info},   {"RulesBody", scribe::Role::Rules},
-                 {"NoteBody", scribe::Role::Note},   {"SampleBody", scribe::Role::Sample},
-                 {"MathBody", scribe::Role::Math}};
+        QColor fill; // the theme's own colour, not boxStyle(), which is checked
+    } boxes[] = {{"InfoBody", t.infoFill},     {"RulesBody", t.rulesBg},
+                 {"NoteBody", t.noteBg},       {"SampleBody", t.sampleBg},
+                 {"MathBody", t.mathBg}};
     QHash<int, QImage> pages;
     for (const auto &box : boxes)
     {
@@ -68,7 +68,7 @@ void BoxStyleTests::boxes()
         }
         const QPointF probe(spot.rect.left() - 2, spot.rect.center().y());
         const QColor got = pages[spot.page].pixelColor((probe * kScale).toPoint());
-        const QColor want = t.boxStyle(box.role).fill;
+        const QColor want = box.fill;
         QVERIFY2(qAbs(got.red() - want.red()) <= 2 && qAbs(got.green() - want.green()) <= 2 &&
                      qAbs(got.blue() - want.blue()) <= 2,
                  qPrintable(QStringLiteral("%1 box: %2 beside its text, want %3")
