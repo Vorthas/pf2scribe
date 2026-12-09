@@ -102,7 +102,10 @@ author handle "Vorthas"; every source file starts with:
 - `tools/check.sh` builds build/ and runs ctest only when the build
   succeeded, so tests never run stale programs; each error, warning and
   failure is printed once. Exit 0 passed, 1 build or test failure, 2
-  passed with warnings. Use it after every change.
+  passed with warnings. Use it after every change. `tools/buildHook.sh`
+  runs it after each edit to this project's C++/CMake files (a Claude Code
+  hook in .claude/settings.json, about 25 s); `tools/preCommit.sh` is the
+  git pre-commit hook (linked from .git/hooks/pre-commit).
 - `tests/` holds the automated tests, built with `-DSCRIBE_BUILD_TESTS=ON`
   and run with `ctest --test-dir build` (offscreen, scratch HOME and
   XDG_CONFIG_HOME). `tests/VimTests/`: VimEngineTests (the cases in
