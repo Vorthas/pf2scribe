@@ -5,12 +5,55 @@
 
 #include <QCoreApplication>
 
+#include <atomic>
 #include <condition_variable>
+#include <cstdio>
 #include <mutex>
 #include <thread>
 
 namespace scribe
 {
+    namespace
+    {
+        // Qt lays out the start of a long text and starts a timer for the
+        // rest (Theme::finishLayout's frameBoundingRect finishes it
+        // instead). The build thread is a std::thread with no Qt event
+        // dispatcher, so that timer can't start and Qt warns, several times
+        // per build: spam in the terminal. Only that warning, and only from
+        // the build thread, is dropped; everything else goes on to the
+        // handler that was there before.
+        thread_local bool onBuildThread = false;
+        std::atomic<QtMessageHandler> previousHandler{nullptr};
+
+        void dropBuildThreadTimerWarning(QtMsgType type, const QMessageLogContext &context,
+                                         const QString &message)
+        {
+            if (onBuildThread && type == QtWarningMsg &&
+                message == QLatin1String("QBasicTimer::start: current thread's event "
+                                         "dispatcher has already been destroyed"))
+            {
+                return;
+            }
+            if (const QtMessageHandler previous = previousHandler.load())
+            {
+                previous(type, context, message);
+            }
+            else
+            {
+                std::fprintf(stderr, "%s\n", qPrintable(qFormatLogMessage(type, context, message)));
+            }
+        }
+
+        // Once per process, before the first build thread starts.
+        void installMessageFilter()
+        {
+            static std::once_flag once;
+            std::call_once(once, [] {
+                previousHandler.store(qInstallMessageHandler(dropBuildThreadTimerWarning));
+            });
+        }
+    } // namespace
+
     // One thread that runs build jobs one at a time. A job given while
     // another runs waits; a newer one replaces it before it starts. Ends
     // (and is joined) when its last owner lets go: the scheduler and every
@@ -18,7 +61,7 @@ namespace scribe
     class RenderScheduler::BuildThread
     {
         public:
-        BuildThread() : thread_([this] { loop(); }) {}
+        BuildThread() : thread_(start()) {}
         ~BuildThread()
         {
             {
@@ -57,8 +100,14 @@ namespace scribe
         }
 
         private:
+        std::thread start()
+        {
+            installMessageFilter();
+            return std::thread([this] { loop(); });
+        }
         void loop()
         {
+            onBuildThread = true;
             std::unique_lock<std::mutex> lock(mutex_);
             for (;;)
             {

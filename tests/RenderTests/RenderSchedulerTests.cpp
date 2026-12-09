@@ -8,7 +8,8 @@
 // that nothing older than the newest build or edit is ever shown, that a
 // newer build cancels the one under way, and that layouts keep their build
 // thread alive however long they're kept (run under AddressSanitizer after
-// changing the scheduler).
+// changing the scheduler). Qt's warning about the lazy layout timer the
+// build thread can't start is dropped, from the build thread only.
 
 #include "RenderTestHelpers.h"
 
@@ -17,6 +18,7 @@
 #include <QElapsedTimer>
 #include <QPainter>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QThread>
 
 #include <chrono>
@@ -133,6 +135,9 @@ class RenderSchedulerTests : public QObject
         lastLayout.reset();
         lastShownAt = -1;
         clock.start();
+        // The build thread has no event dispatcher, so Qt can't start the
+        // timer QTextDocumentLayout leaves the rest of a long text to.
+        QTest::failOnWarning(QRegularExpression(QStringLiteral("^QBasicTimer::start")));
     }
     void cleanup()
     {
@@ -154,6 +159,8 @@ class RenderSchedulerTests : public QObject
     void layoutKeepsItsThreadAlive();
     void deletingMidBuildReturnsPromptly();
     void renderQueuedAtDeletionIsFreed();
+    void longTextBuildsQuietly();
+    void timerWarningElsewhereStillShown();
 };
 
 // Edits closer together than buildDelay start no build; the pause after
@@ -323,6 +330,39 @@ void RenderSchedulerTests::renderQueuedAtDeletionIsFreed()
     QVERIFY(!thread);
     QCoreApplication::processEvents();
     QVERIFY(shown.isEmpty());
+}
+
+// A document long enough that Qt lays out its start and leaves the rest to
+// a timer (frameBoundingRect finishes it instead): no warning about that
+// timer from the build thread.
+void RenderSchedulerTests::longTextBuildsQuietly()
+{
+    make({10, 0});
+    // A long statblock: one text document of many blocks.
+    source = QStringLiteral("item (\n# Long Beast\n## Creature 5\n-\n**Perception** +12\n");
+    for (int i = 0; i < 400; ++i)
+    {
+        source += QStringLiteral("Paragraph %1 of a long description, with enough words in it that "
+                                 "the layout has real lines to break.\n\n")
+                      .arg(i);
+    }
+    source += QStringLiteral(")\n");
+    scheduler->rebuildNow();
+    QTRY_COMPARE(shown.size(), 1);
+    QVERIFY(lastLayout && !lastLayout->pages().empty());
+}
+
+// Only the build thread's copy of that warning is dropped: the same text
+// from any other thread still gets through.
+void RenderSchedulerTests::timerWarningElsewhereStillShown()
+{
+    make({10, 0}); // the filter is in place once a scheduler exists
+    const char *text = "QBasicTimer::start: current thread's event dispatcher has already been destroyed";
+    QTest::ignoreMessage(QtWarningMsg, text); // fails unless it's printed
+    qWarning("%s", text);
+    QTest::ignoreMessage(QtWarningMsg, text);
+    std::thread other([text] { qWarning("%s", text); });
+    other.join();
 }
 
 RENDER_TEST_MAIN(RenderSchedulerTests)

@@ -19,6 +19,7 @@
 
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QRegularExpression>
 #include <QFile>
 #include <QPainter>
 #include <QTemporaryDir>
@@ -89,6 +90,9 @@ class RenderSchedulingTests : public QObject
 
     private slots:
     void initTestCase() { apptest::useTestSettings("RenderSchedulingTests"); }
+    // Qt's warning about the lazy layout timer the build thread can't
+    // start (it has no event dispatcher) is dropped, not printed.
+    void init() { QTest::failOnWarning(QRegularExpression(QStringLiteral("^QBasicTimer::start"))); }
     void cleanup()
     {
         if (editor)
