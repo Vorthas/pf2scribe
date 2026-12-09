@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vorthas
 #
-# Git pre-commit check: builds build/ and runs the tests, and stops the
-# commit if either fails. Install it once (git hooks aren't committed):
+# Git pre-commit check: stops the commit if patch leftovers (*.orig, *.rej)
+# are in the tree, the build fails or a test fails. Install it once (git
+# hooks aren't committed):
 #
 #   ln -s ../../tools/preCommit.sh .git/hooks/pre-commit
 #
@@ -12,6 +13,15 @@
 
 set -u
 cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# Backups and rejects left by patch or a merge tool, tracked or not (files
+# git ignores are left alone).
+leftovers=$(git ls-files --cached --others --exclude-standard | grep -E '\.(orig|rej)$')
+if [ -n "$leftovers" ]; then
+    echo "pre-commit: leftover patch files; remove them first:" >&2
+    echo "$leftovers" | sed 's/^/    /' >&2
+    exit 1
+fi
 
 if [ ! -f build/CMakeCache.txt ]; then
     echo "pre-commit: no build/ yet; run ./build.sh -DSCRIBE_BUILD_TESTS=ON first." >&2

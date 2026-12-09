@@ -110,53 +110,24 @@ author handle "Vorthas"; every source file starts with:
   hook in .claude/settings.json, about 25 s); `tools/preCommit.sh` is the
   git pre-commit hook (linked from .git/hooks/pre-commit).
 - `tests/` holds the automated tests, built with `-DSCRIBE_BUILD_TESTS=ON`
-  and run with `ctest --test-dir build` (offscreen, scratch HOME and
-  XDG_CONFIG_HOME). `tests/VimTests/`: VimEngineTests (the cases in
-  engine_cases.txt, whose expected results come from real Vim via
-  check_with_vim.py, plus key-press tests) and VimEditorTests (the editor's
-  right-click and Edit menus in Vim mode). A fifth column in
-  engine_cases.txt marks a known gap (an expected failure). Add a case
-  there, with check_with_vim.py --update, whenever Vim mode changes.
-  `tests/RenderTests/`: renders samples/showcase.md in every theme (with and
-  without compact spacing) and checks what holds on any machine: no blank
-  pages, every paragraph's last word on a page, every contents entry placed,
-  every image found (showcase-drake.png loaded, none drawn as a placeholder;
-  PageLayout::images()/missingImages()), identical pixels when built twice.
-  Also in tests/RenderTests/: TraitRowTests (badges squeezed before a row
-  wraps; wraps between whole badges; badge colours; end caps),
-  BoxStyleTests (box colours, sample vs note headings), RenderSchedulerTests
-  (when builds start and show, stale renders dropped, cancelling, layouts
-  keeping the thread alive; fake build jobs behind a gate) and ContentsTests
-  (contents entries at their headings, PDF outline and pdfmark output), on
-  documents written in the test. Colour checks compare against Theme
-  fields, never the function under test.
-  `tests/ParserTests/`: ScribeParserTests (blocks, boxes, sections, line
-  handling, contents entries).
-  `tests/AppTests/`: EditMenuTests, FindBarTests, ThemesMenuTests,
-  PanelTests, SettingsMigrationTests, RenderSchedulingTests (quiet swap,
-  newest text wins, theme/open shown at once, closing mid-render),
-  PreviewFindBarTests, ContentsPanelTests (TocPanel, clicks into the
-  preview/editor, exported PDF bookmarks; QtPdf optional) (one program
-  each; AppTestHelpers.h opens the main window with clean settings).
-- Page hashes before/after a change: `tests/RenderHashes/compare_renders.sh
-  [COMMIT]` (default HEAD) builds RenderHashes against that commit's src/
-  and the working tree, hashes every page of frozen copies of samples/*.md
-  in every theme, with and without compact spacing, and lists what
-  differs (exit 0 when identical). Not run by ctest.
-  New tests: check they can fail with `tools/mutate.py CASES TEST...`
+  and run by ctest (offscreen, scratch HOME and XDG_CONFIG_HOME). What each
+  program covers: `tests/TESTS.md`. Colour checks compare against Theme
+  fields, never the function under test. No stored page images (they
+  depend on the installed fonts). Vim mode changes: add a case to
+  tests/VimTests/engine_cases.txt (`check_with_vim.py --update`).
+- New tests: check they can fail with `tools/mutate.py CASES TEST...`
   (cases file beside the plan in tools/improvements/; it runs in a scratch
   copy), and run them once with `tools/asan.sh TEST...` (AddressSanitizer,
   fresh HOME each run: that is how a use-after-free in ~MainWindow was
-  found). No stored page images (they depend on the installed fonts).
-
+  found).
+- Rendering changes: `tests/RenderHashes/compare_renders.sh` (every page of
+  every sample, bigTest.md included, in every theme) must come back
+  identical, or each difference explained. Text changes: also check all
+  text is present (pdftotext).
 - Offscreen harnesses (`QT_QPA_PLATFORM=offscreen`) linking `src/` (minus
   main.cpp) in a scratch folder; build each in a fresh build directory if
   automoc goes stale. Run from the project root so `./fonts` loads, and
   link Fontconfig with SCRIBE_HAVE_FONTCONFIG like the app, or layouts
   differ.
-- Rendering changes: hash every page of bigTest.md (all three themes, with
-  and without compact spacing), showcase.md, example.md and test.md before
-  and after; freeze a copy of bigTest.md first, since the user edits it.
-  Text changes: also check all text is present (pdftotext).
 - Performance: median of repeat builds, time until pages show, VmRSS/VmHWM;
   log in tools/Optimizations.txt.
