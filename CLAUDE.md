@@ -24,7 +24,7 @@ author handle "Vorthas"; every source file starts with:
   (embeds commercial fonts: that binary is never shared). The default embeds
   only `fonts/free/`. Re-run cmake after adding or removing fonts.
 - `src/`: `main.cpp`, `MainWindow` at the root; `Rendering/` (ScribeParser,
-  PageLayout, Theme, TraitBadge, Fonts, ImageCache, PdfOutline), `Editor/`
+  PageLayout, Theme, TraitRow, Fonts, ImageCache, PdfOutline), `Editor/`
   (CodeEditor, FindBar, ScribeHighlighter), `Widgets/` (PreviewWidget,
   PreviewFindBar, FileTree, TocPanel, ShortcutsDialog, IconBrowser),
   `VimEngine/`. Includes are relative to `src/` ("Rendering/PageLayout.h").
@@ -92,8 +92,10 @@ author handle "Vorthas"; every source file starts with:
 - Images: ImageCache decodes and tints each file once, shared by all
   layouts, decodes in parallel, trims idle images to 128 MB. Opaque images
   wrap as rectangles; transparent PNGs follow their outline.
-- Trait rows: end caps are part of the first/last badge; rows slightly too
-  long are squeezed (block user data, set in reflow/finishLayout).
+- Trait rows: `Rendering/TraitRow` owns them, from the parser's line to
+  the badges, copy text and squeezing. End caps are part of the first/last
+  badge; rows slightly too long are squeezed (block user data, so no
+  relayout; Theme calls fit() in reflow/finishLayout).
 - ThreadSanitizer reports through Qt's thread pool/mutexes are false
   positives (Qt isn't instrumented); prefer std::mutex in new code.
 

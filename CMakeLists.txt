@@ -37,8 +37,8 @@ add_library(pf2scribe_core STATIC
     src/Rendering/ScribeParser.h
     src/Rendering/Theme.cpp
     src/Rendering/Theme.h
-    src/Rendering/TraitBadge.cpp
-    src/Rendering/TraitBadge.h
+    src/Rendering/TraitRow.cpp
+    src/Rendering/TraitRow.h
     src/VimEngine/VimEngine.cpp
     src/VimEngine/VimEngine.h
     src/VimEngine/VimEx.cpp

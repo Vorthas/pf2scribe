@@ -5,7 +5,7 @@
 
 #include "Rendering/ImageCache.h"
 
-#include "Rendering/TraitBadge.h"
+#include "Rendering/TraitRow.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QDir>
@@ -458,7 +458,6 @@ namespace scribe
         doc->setPageSize(QSizeF(0, 0));
         doc->setDocumentMargin(0);
         doc->setUseDesignMetrics(true);
-        TraitBadge::install(*doc);
         std::vector<std::pair<int, int>> anchors;
         doc->setMarkdown(takeTocAnchors(markdown, anchors));
         if (!anchors.empty())
@@ -1843,11 +1842,11 @@ namespace scribe
                 if (s >= e)
                     continue;
                 const QTextCharFormat format = fragment.charFormat();
-                if (format.objectType() == TraitBadge::kObjectType)
+                if (TraitRow::isBadge(format))
                 {
                     // One word per badge: Qt runs identical neighbours
                     // (the same trait twice) together in one fragment.
-                    const QString word = TraitBadge::text(format);
+                    const QString word = TraitRow::word(format);
                     for (int pos = s; pos < e && !word.isEmpty(); ++pos)
                         add(word + QLatin1Char(' '), pos);
                 }

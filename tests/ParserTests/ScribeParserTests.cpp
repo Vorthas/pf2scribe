@@ -7,6 +7,7 @@
 // Shared renderer code: copy this file to pf2monster unchanged.
 
 #include "Rendering/ScribeParser.h"
+#include "Rendering/TraitRow.h"
 
 #include <QtTest>
 
@@ -251,15 +252,18 @@ void ScribeParserTests::itemTraitLine()
     const Document doc = parse(lines({"item (", "# Thing", "## Creature 1", "-",
                                       "; Uncommon , Medium,,Fire", "**Perception** +5", ")"}));
     const QString md = onlyBlock(doc).columns[0];
+    // The names trimmed, empty ones dropped, in a paragraph of their own.
     QCOMPARE(md, QStringLiteral("# Thing\n## Creature 1\n\n***\n\n\n") +
-                     QChar(kTraitsMarker) +
-                     QStringLiteral("Uncommon,Medium,Fire\n\n**Perception** +5"));
+                     TraitRow::line({QStringLiteral("Uncommon"), QStringLiteral("Medium"),
+                                     QStringLiteral("Fire")}) +
+                     QStringLiteral("\n\n**Perception** +5"));
 }
 
 void ScribeParserTests::traitLineOnlyInItems()
 {
     const Document doc = parse(lines({"note (", ";not,traits", ")"}));
-    QVERIFY(!onlyBlock(doc).columns[0].contains(QChar(kTraitsMarker)));
+    const QString marker = TraitRow::line({}); // what starts every trait line
+    QVERIFY(!onlyBlock(doc).columns[0].contains(marker));
     QCOMPARE(onlyBlock(doc).columns[0], QStringLiteral(";not,traits"));
 }
 

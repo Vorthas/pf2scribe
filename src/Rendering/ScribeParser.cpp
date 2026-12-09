@@ -3,6 +3,8 @@
 
 #include "Rendering/ScribeParser.h"
 
+#include "Rendering/TraitRow.h"
+
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
@@ -122,7 +124,7 @@ namespace scribe
             if (inItem && raw.startsWith(QLatin1Char(';')))
             {
                 // "; uncommon,class,feat" is a trait list. It becomes a
-                // paragraph that Theme turns into trait badges.
+                // paragraph of its own, a row of badges (TraitRow).
                 QStringList tags;
                 for (const QString &tag :
                      raw.mid(1).split(QLatin1Char(','), Qt::SkipEmptyParts))
@@ -130,7 +132,7 @@ namespace scribe
                     tags << tag.trimmed();
                 }
                 out << QString()
-                    << QChar(kTraitsMarker) + tags.join(QLatin1Char(','))
+                    << TraitRow::line(tags)
                     << QString();
                 return;
             }

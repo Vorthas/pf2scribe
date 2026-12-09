@@ -4,7 +4,7 @@
 #include "Rendering/Theme.h"
 
 #include "Rendering/ScribeParser.h"
-#include "Rendering/TraitBadge.h"
+#include "Rendering/TraitRow.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QFontDatabase>
@@ -38,8 +38,7 @@ namespace scribe
         constexpr int kBaselineShift = QTextFormat::UserProperty + 1;
         // Item title: "\t" separates the name from the right-aligned level.
         constexpr int kRightTab = QTextFormat::UserProperty + 2;
-        // A row of trait badges.
-        constexpr int kTraitsRow = QTextFormat::UserProperty + 3;
+        // UserProperty + 3 is TraitRow's (a row of trait badges).
         // "#### 1st Level" bar: its height in points.
         constexpr int kFeatBar = QTextFormat::UserProperty + 4;
         // A sidebar list item, taken out of its list (see apply()).
@@ -336,49 +335,6 @@ namespace scribe
         {
             const QPaintDevice *device = doc.documentLayout()->paintDevice();
             return device ? device->logicalDpiY() / 72.0 : 1.0;
-        }
-
-        // A row of trait badges a little too long for a line of `width`
-        // (layout units) has the space beside each badge's text narrowed,
-        // by up to half, so it fits; a longer one wraps between badges.
-        // Whether that changed the row's badge sizes.
-        bool fitTraitRow(QTextBlock row, qreal width)
-        {
-            const QTextDocument *doc = row.document();
-            qreal needed = 0;
-            int badges = 0;
-            qreal padX = 0;
-            for (auto it = row.begin(); !it.atEnd(); ++it)
-            {
-                const QTextFragment fragment = it.fragment();
-                const QTextCharFormat format = fragment.charFormat();
-                if (format.objectType() != TraitBadge::kObjectType)
-                {
-                    continue;
-                }
-                needed += fragment.length() * TraitBadge::naturalWidth(doc, format);
-                badges += fragment.length();
-                padX = TraitBadge::padX(format);
-            }
-            qreal fitted = -1; // as made
-            if (badges > 0 && needed > width)
-            {
-                // Each badge gives up this much on either side, in points,
-                // with a little to spare against rounding.
-                const qreal units = unitsPerPoint(*doc);
-                const qreal cut = (needed - width) / units / (2.0 * badges) + 0.05;
-                if (cut <= padX / 2)
-                {
-                    fitted = padX - cut;
-                }
-            }
-            const QTextBlockUserData *before = row.userData();
-            if (fitted < 0 && !before)
-            {
-                return false;
-            }
-            TraitBadge::setRowPadX(row, fitted);
-            return true;
         }
 
         // Tables: small Good Pro text, a dark red header row, striped rows
@@ -744,49 +700,7 @@ namespace scribe
         }
 
         // Trait lists from the parser become rows of badges.
-        QTextCharFormat badgeFont;
-        const auto [badgeSize, badgeWeight] =
-            fitFont(goodCondensedFamilies, 0.8 * kRem, true);
-        badgeFont.setFontFamilies(goodCondensedFamilies);
-        badgeFont.setFontPointSize(badgeSize);
-        badgeFont.setFontWeight(badgeWeight);
-        TraitBadge::Metrics badge;
-        badge.padTop = 0.25 * kRem;
-        badge.padBottom = 0.1 * kRem;
-        badge.padX = 0.5 * kRem;
-        badge.borderY = 0.15 * kRem;
-        badge.borderX = 0.1 * kRem;
-        badge.fontSize = 0.8 * kRem;
-        badge.capWidth = 2.25; // 3px
-        for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
-        {
-            const QString text = b.text();
-            if (!text.startsWith(QChar(kTraitsMarker)))
-            {
-                continue;
-            }
-            QTextCursor row(b);
-            row.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
-            row.removeSelectedText();
-
-            const QFont font = badgeFont.font();
-            const QString object(QChar::ObjectReplacementCharacter);
-            const QStringList names =
-                text.mid(1).split(QLatin1Char(','), Qt::SkipEmptyParts);
-            for (int i = 0; i < names.size(); ++i)
-            {
-                // The row's end caps go on its first and last badges.
-                row.insertText(object,
-                               TraitBadge::format(names[i].toUpper(), font,
-                                                  traitColor(names[i]),
-                                                  traitBorder, Qt::white, badge,
-                                                  i == 0, i == names.size() - 1));
-            }
-
-            QTextBlockFormat mark;
-            mark.setProperty(kTraitsRow, true);
-            row.mergeBlockFormat(mark);
-        }
+        TraitRow::build(doc, *this);
 
         // CSS centres a font's ascent + descent in the line box (half
         // leading); Qt's FixedHeight puts the baseline at 80% of the line.
@@ -815,7 +729,7 @@ namespace scribe
         bool prevInfoLine = false;
         for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
         {
-            const bool traitsRow = b.blockFormat().boolProperty(kTraitsRow);
+            const bool traitsRow = TraitRow::isRow(b);
             bool infoLine = false;
             const int level = b.blockFormat().headingLevel();
             QTextBlockFormat blockFormat;
@@ -910,12 +824,12 @@ namespace scribe
                 prevParagraph = false;
                 prevHeading = true;
             }
-            else if (b.blockFormat().boolProperty(kTraitsRow))
+            else if (traitsRow)
             {
                 // ".traits { margin: 0.25rem 0 }"; the badges fill the line.
                 // Objects sit on the baseline, which Qt puts at 80% of a
                 // fixed line: move them up to the top.
-                const qreal height = badge.height();
+                const qreal height = TraitRow::height();
                 blockFormat.setAlignment(Qt::AlignLeft);
                 blockFormat.setTopMargin(0.25 * kRem * k);
                 blockFormat.setBottomMargin(0.25 * kRem * k);
@@ -1290,13 +1204,12 @@ namespace scribe
         // of the few calls that make Qt finish.
         doc.documentLayout()->frameBoundingRect(doc.rootFrame());
 
-        // Trait rows too long for the full width (see fitTraitRow()).
+        // Trait rows too long for the full width (see TraitRow::fit()).
         for (QTextBlock b = doc.begin(); b.isValid(); b = b.next())
         {
             QTextLayout *layout = b.layout();
-            if (b.blockFormat().boolProperty(kTraitsRow) && layout &&
-                layout->lineCount() > 0 &&
-                fitTraitRow(b, layout->lineAt(0).width()))
+            if (TraitRow::isRow(b) && layout && layout->lineCount() > 0 &&
+                TraitRow::fit(b, layout->lineAt(0).width()))
             {
                 doc.markContentsDirty(b.position(), b.length());
             }
@@ -1430,9 +1343,9 @@ namespace scribe
             }
 
             // A trait row fitted to the room beside a sidebar.
-            if (format.boolProperty(kTraitsRow))
+            if (TraitRow::isRow(b))
             {
-                fitTraitRow(b, span(start, nominal, firstX).second);
+                TraitRow::fit(b, span(start, nominal, firstX).second);
             }
 
             qreal y = start;

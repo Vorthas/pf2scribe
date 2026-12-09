@@ -11,11 +11,19 @@
 //     so a cap is never alone on a line);
 //   - copied (and searched) text is the traits in capitals, one word each;
 //   - each kind of trait has its theme's colour, and only the first and
-//     last badges carry the end caps.
+//     last badges carry the end caps;
+//   - TraitRow on its own, in a plain document: build() makes a row of
+//     badges from the parser's line, and fit() squeezes it and gives the
+//     badges back.
 
 #include "RenderTestHelpers.h"
 
+#include "Rendering/TraitRow.h"
+
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
+#include <QTextBlock>
+#include <QTextLayout>
 
 namespace
 {
@@ -66,6 +74,8 @@ class TraitRowTests : public QObject
     void singleBadge();
     void squeezedBeforeWrapping();
     void wrapsBetweenWholeBadges();
+    void buildOnItsOwn();
+    void fitOnItsOwn();
 };
 
 void TraitRowTests::singleBadge()
@@ -258,6 +268,91 @@ void TraitRowTests::endCapsOnFirstAndLast()
         right += 0.25;
     }
     QVERIFY(close(page.pixelColor(QPointF((right - 1.5) * kScale, middle).toPoint()), t.traitBorder));
+}
+
+// The parser's line in a document of its own, between two paragraphs.
+namespace
+{
+    std::unique_ptr<QTextDocument> rowDocument(const QStringList &names)
+    {
+        auto doc = std::make_unique<QTextDocument>();
+        doc->setMarkdown(QStringLiteral("Before\n\n") + scribe::TraitRow::line(names) +
+                         QStringLiteral("\n\nAfter\n"));
+        scribe::TraitRow::build(*doc, scribe::Theme::pathfinder());
+        return doc;
+    }
+} // namespace
+
+void TraitRowTests::buildOnItsOwn()
+{
+    const auto doc = rowDocument({QStringLiteral("Rare"), QStringLiteral("small"),
+                                  QStringLiteral("Fire")});
+    const QTextBlock before = doc->begin();
+    const QTextBlock row = before.next();
+    QCOMPARE(before.text(), QStringLiteral("Before"));
+    QVERIFY(!scribe::TraitRow::isRow(before));
+    QVERIFY(scribe::TraitRow::isRow(row));
+    QVERIFY(!scribe::TraitRow::isRow(row.next()));
+    QCOMPARE(row.next().text(), QStringLiteral("After"));
+
+    // One badge per name, in capitals; nothing else in the row.
+    QStringList words;
+    for (auto it = row.begin(); !it.atEnd(); ++it)
+    {
+        const QTextCharFormat format = it.fragment().charFormat();
+        QVERIFY(scribe::TraitRow::isBadge(format));
+        for (int i = 0; i < it.fragment().length(); ++i)
+        {
+            words << scribe::TraitRow::word(format);
+        }
+    }
+    QCOMPARE(words, (QStringList{QStringLiteral("RARE"), QStringLiteral("SMALL"),
+                                 QStringLiteral("FIRE")}));
+    const QTextCharFormat plain = before.begin().fragment().charFormat();
+    QVERIFY(!scribe::TraitRow::isBadge(plain));
+    QVERIFY(scribe::TraitRow::word(plain).isEmpty());
+    QVERIFY(scribe::TraitRow::height() > 0);
+}
+
+void TraitRowTests::fitOnItsOwn()
+{
+    const auto doc = rowDocument({QStringLiteral("Alpha"), QStringLiteral("Alpha"),
+                                  QStringLiteral("Alpha"), QStringLiteral("Alpha")});
+    doc->setTextWidth(2000);
+    doc->documentLayout()->frameBoundingRect(doc->rootFrame());
+    const QTextBlock row = doc->begin().next();
+    auto rowWidth = [&] {
+        doc->markContentsDirty(row.position(), row.length());
+        doc->documentLayout()->frameBoundingRect(doc->rootFrame());
+        return row.layout()->lineAt(0).naturalTextWidth();
+    };
+    const qreal natural = rowWidth();
+    QVERIFY(natural > 0);
+
+    // Room enough: nothing to do.
+    QVERIFY(!scribe::TraitRow::fit(row, natural + 10));
+    // A little short: squeezed to fit.
+    QVERIFY(scribe::TraitRow::fit(row, natural - 10));
+    const qreal squeezed = rowWidth();
+    QVERIFY2(squeezed <= natural - 10 && squeezed > natural - 20,
+             qPrintable(QStringLiteral("%1 from %2").arg(squeezed).arg(natural)));
+    // At most half the space beside each badge's text goes (0.5rem either
+    // side, 4 badges; a plain document has no paint device, so a layout
+    // unit is a point). Just within that is squeezed; just past it isn't.
+    const qreal mostSqueeze = 4 * 2 * (0.5 * scribe::kRem / 2);
+    QVERIFY(scribe::TraitRow::fit(row, natural - mostSqueeze + 2));
+    QVERIFY(rowWidth() <= natural - mostSqueeze + 2);
+    QVERIFY(scribe::TraitRow::fit(row, natural - mostSqueeze - 1));
+    QCOMPARE(rowWidth(), natural);
+    // Far too short: left as made, to wrap between badges.
+    QVERIFY(scribe::TraitRow::fit(row, natural - 10));
+    QVERIFY(scribe::TraitRow::fit(row, natural / 2));
+    QCOMPARE(rowWidth(), natural);
+    QVERIFY(!scribe::TraitRow::fit(row, natural / 2));
+    // Squeezed, then room again: the badges come back as made.
+    QVERIFY(scribe::TraitRow::fit(row, natural - 10));
+    QVERIFY(scribe::TraitRow::fit(row, natural + 10));
+    QCOMPARE(rowWidth(), natural);
 }
 
 RENDER_TEST_MAIN(TraitRowTests)

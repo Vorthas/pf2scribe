@@ -14,3 +14,8 @@ which shares `src/Rendering/`).
 - **Quiet spell**: how long editing must have paused before a finished
   render replaces the one shown (300 ms in pf2scribe; 0 in pf2monster,
   which shows each build when it's done).
+- **Trait row**: an item's traits drawn as a row of filled badges
+  ("UNCOMMON", "MEDIUM", ...), owned by `TraitRow`. The parser writes a
+  trait line; `TraitRow::build()` turns it into badges. A row a little too
+  long for its line is squeezed (less space beside each badge's text);
+  a longer one wraps between whole badges.

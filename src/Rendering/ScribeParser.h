@@ -11,11 +11,6 @@
 namespace scribe
 {
 
-    // Starts a paragraph that holds an item's trait list
-    // ("uncommon,class,feat"), for Theme to draw as badges. A private-use
-    // character, so it can't clash with document text.
-    inline constexpr char16_t kTraitsMarker = u'\uE000';
-
     // A block inside a column.
     enum class BlockKind
     {
