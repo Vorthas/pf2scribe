@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vorthas
 
 // The table of contents below the window: where PageLayout places each
-// ((...)) entry (tocPoints), and the PDF bookmarks made from them
+// ((...)) entry (contents()), and the PDF bookmarks made from them
 // (addPdfOutline into a written PDF, pdfmarkOutline for Ghostscript).
 // With QtPdf installed, the bookmarks are also read back by Qt's own PDF
 // reader; without it, only from the file's text.
@@ -134,22 +134,26 @@ class ContentsTests : public QObject
 
 void ContentsTests::everyEntryIsPlacedAtItsHeading()
 {
-    const Document doc = parse(kDocument);
-    QCOMPARE(doc.toc.size(), 6);
-    const auto layout = PageLayout::build(doc, PageSpec{}, Theme::pathfinder());
-    const std::vector<TextPoint> &points = layout->tocPoints();
-    QCOMPARE(static_cast<int>(points.size()), doc.toc.size());
+    const auto layout = PageLayout::build(parse(kDocument), PageSpec{}, Theme::pathfinder());
+    const std::vector<ContentsEntry> &contents = layout->contents();
+    QCOMPARE(static_cast<int>(contents.size()), 6);
+    const char *titles[] = {"Opening", "Details", "Boxed", "Aside", "Second Page", "Goblin"};
+    const int levels[] = {0, 1, 2, 1, 0, 1};
+    const int lines[] = {0, 3, 7, 12, 15, 19};
     const int pages[] = {0, 0, 0, 1, 1, 1};
-    for (int i = 0; i < doc.toc.size(); ++i)
+    for (size_t i = 0; i < contents.size(); ++i)
     {
-        const TextPoint &p = points[static_cast<size_t>(i)];
-        const QString title = doc.toc[i].text;
-        QVERIFY2(p.isValid(), qPrintable(title));
-        QCOMPARE(p.page, pages[i]);
+        const ContentsEntry &entry = contents[i];
+        QCOMPARE(entry.text, QString::fromLatin1(titles[i]));
+        QCOMPARE(entry.level, levels[i]);
+        QCOMPARE(entry.line, lines[i]);
+        QVERIFY2(entry.point.isValid(), qPrintable(entry.text));
+        QCOMPARE(entry.point.page, pages[i]);
         // The point is the start of the heading's text (headings in stat
         // blocks and Taroca headings may be capitalised).
-        QCOMPARE(textAt(*layout, p, static_cast<int>(title.size())).toLower(), title.toLower());
-        QVERIFY(layout->caretRect(p).height() > 0);
+        QCOMPARE(textAt(*layout, entry.point, static_cast<int>(entry.text.size())).toLower(),
+                 entry.text.toLower());
+        QVERIFY(layout->caretRect(entry.point).height() > 0);
     }
 }
 
@@ -157,12 +161,12 @@ void ContentsTests::entriesInDocumentOrder()
 {
     const auto layout =
         PageLayout::build(parse(kDocument), PageSpec{}, Theme::pathfinder());
-    const std::vector<TextPoint> &points = layout->tocPoints();
+    const auto at = [&](size_t i) { return layout->caretRect(layout->contents().at(i).point); };
     // On the first page the headings run down the page.
-    QVERIFY(layout->caretRect(points[0]).top() < layout->caretRect(points[1]).top());
-    QVERIFY(layout->caretRect(points[1]).top() < layout->caretRect(points[2]).top());
+    QVERIFY(at(0).top() < at(1).top());
+    QVERIFY(at(1).top() < at(2).top());
     // The sidebar's heading and the text's are side by side.
-    QVERIFY(layout->caretRect(points[3]).left() > layout->caretRect(points[4]).left());
+    QVERIFY(at(3).left() > at(4).left());
 }
 
 void ContentsTests::unplacedWithoutAHeading()
@@ -174,12 +178,15 @@ void ContentsTests::unplacedWithoutAHeading()
     QCOMPARE(doc.toc.size(), 2);
     QCOMPARE(doc.toc[0].text, QStringLiteral("Empty"));
     const auto layout = PageLayout::build(doc, PageSpec{}, Theme::pathfinder());
-    const std::vector<TextPoint> &points = layout->tocPoints();
-    QCOMPARE(static_cast<int>(points.size()), 2);
-    QVERIFY(points[1].isValid());
-    QCOMPARE(textAt(*layout, points[1], 4), QStringLiteral("Real"));
-    QCOMPARE(points[0].page, points[1].page);
-    QCOMPARE(points[0].pos, points[1].pos);
+    const std::vector<ContentsEntry> &contents = layout->contents();
+    QCOMPARE(static_cast<int>(contents.size()), 2);
+    QCOMPARE(contents[0].text, QStringLiteral("Empty"));
+    const TextPoint &empty = contents[0].point;
+    const TextPoint &real = contents[1].point;
+    QVERIFY(real.isValid());
+    QCOMPARE(textAt(*layout, real, 4), QStringLiteral("Real"));
+    QCOMPARE(empty.page, real.page);
+    QCOMPARE(empty.pos, real.pos);
 }
 
 void ContentsTests::outlineIsAppendedToThePdf()

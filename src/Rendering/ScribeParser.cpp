@@ -44,6 +44,12 @@ namespace scribe
         constexpr char16_t kLineOpen = 0xE010;
         constexpr char16_t kLineClose = 0xE011;
         const QRegularExpression kLineTag(QStringLiteral("\uE010(\\d+)\uE011"));
+
+        // Where a marked heading ended up: entry N's anchor at the end of
+        // its heading line, in the markdown handed on to PageLayout.
+        constexpr char16_t kAnchorOpen = 0xE012;
+        constexpr char16_t kAnchorClose = 0xE013;
+        const QRegularExpression kAnchor(QStringLiteral("\uE012(\\d+)\uE013"));
         const QRegularExpression kAnyTag(
             QStringLiteral("[\uE010\uE012]\\d+[\uE011\uE013]"));
 
@@ -67,8 +73,8 @@ namespace scribe
             }
             toc.append({static_cast<int>(m.captured(1).size()), m.captured(2),
                         source});
-            return heading + QChar(kTocAnchorOpen) +
-                   QString::number(toc.size() - 1) + QChar(kTocAnchorClose);
+            return heading + QChar(kAnchorOpen) +
+                   QString::number(toc.size() - 1) + QChar(kAnchorClose);
         }
 
         // True if `line` is (part of) a plain paragraph in the markdown being
@@ -340,6 +346,22 @@ namespace scribe
     QString withoutTocTags(QString text)
     {
         return text.remove(kAnyTag);
+    }
+
+    std::vector<int> takeContentsAnchors(QString &line)
+    {
+        std::vector<int> entries;
+        if (!line.contains(QChar(kAnchorOpen)) && !line.contains(QChar(kLineOpen)))
+        {
+            return entries;
+        }
+        auto it = kAnchor.globalMatch(line);
+        while (it.hasNext())
+        {
+            entries.push_back(it.next().captured(1).toInt());
+        }
+        line.remove(kAnyTag);
+        return entries;
     }
 
     Document parse(const QString &source)

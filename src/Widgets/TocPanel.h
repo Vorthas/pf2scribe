@@ -28,9 +28,8 @@ class TocPanel : public QWidget
     public:
     explicit TocPanel(QWidget *parent = nullptr);
 
-    // The entries of the render being shown and where their headings are.
-    void setContents(const QList<scribe::TocEntry> &entries,
-                     const std::vector<scribe::TextPoint> &points);
+    // The entries of the layout being shown.
+    void setContents(const std::vector<scribe::ContentsEntry> &entries);
     void focusTree();
     // Another document: forget which entries were open.
     void forgetExpanded() { expanded_.clear(); filled_ = false; }
@@ -51,8 +50,7 @@ class TocPanel : public QWidget
     QTreeView *view_;
     QStandardItemModel *model_;
     QSortFilterProxyModel *proxy_;
-    std::vector<scribe::TextPoint> points_;
-    QList<int> lines_;
+    std::vector<scribe::ContentsEntry> entries_;
     QSet<QString> expanded_; // entry paths ("A/Ache"), kept across renders
     bool filled_ = false;
 };

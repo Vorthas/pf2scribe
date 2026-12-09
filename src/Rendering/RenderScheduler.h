@@ -25,7 +25,6 @@ namespace scribe
         std::shared_ptr<PageLayout> layout; // null: the build was cancelled
         QString title;
         QString warning;
-        QList<TocEntry> toc;
     };
 
     // Builds a layout on the build thread. Gets the build's cancel flag (pass

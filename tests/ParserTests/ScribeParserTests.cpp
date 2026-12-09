@@ -416,13 +416,17 @@ void ScribeParserTests::contentsEntries()
 void ScribeParserTests::contentsAnchorsInMarkdown()
 {
     // The marker is replaced by an anchor holding the entry's index, for
-    // PageLayout to find; the visible heading loses the marker.
-    const Document doc = parse(lines({"# One ((One))", "# Two ((+Two))"}));
+    // PageLayout to take out again; the visible heading loses the marker.
+    const Document doc = parse(lines({"# One ((One))", "# Two ((+Two))", "Text"}));
     const QString md = onlyBlock(doc).columns[0];
-    QCOMPARE(md, QStringLiteral("# One") + QChar(kTocAnchorOpen) + QStringLiteral("0") +
-                     QChar(kTocAnchorClose) + QStringLiteral("\n# Two") +
-                     QChar(kTocAnchorOpen) + QStringLiteral("1") + QChar(kTocAnchorClose));
-    QCOMPARE(withoutTocTags(md), QStringLiteral("# One\n# Two"));
+    QCOMPARE(withoutTocTags(md), QStringLiteral("# One\n# Two\nText"));
+    QStringList mdLines = md.split(QLatin1Char('\n'));
+    QCOMPARE(mdLines.size(), 3);
+    QCOMPARE(takeContentsAnchors(mdLines[0]), std::vector<int>{0});
+    QCOMPARE(takeContentsAnchors(mdLines[1]), std::vector<int>{1});
+    QCOMPARE(takeContentsAnchors(mdLines[2]), std::vector<int>{});
+    QCOMPARE(mdLines, (QStringList{QStringLiteral("# One"), QStringLiteral("# Two"),
+                                   QStringLiteral("Text")}));
 }
 
 void ScribeParserTests::contentsLinesSurviveComments()
@@ -445,11 +449,17 @@ void ScribeParserTests::contentsLinesSurviveComments()
 
 void ScribeParserTests::withoutTocTagsRemovesBothKinds()
 {
+    // Two entries on one heading ("# ((A))" then "# B ((B))" put both on
+    // B), and a line tag the parser left: all three go.
     const QString tagged = QStringLiteral("# A") + QChar(0xE010) + QStringLiteral("12") +
-                           QChar(0xE011) + QStringLiteral(" B") + QChar(kTocAnchorOpen) +
-                           QStringLiteral("3") + QChar(kTocAnchorClose);
+                           QChar(0xE011) + QStringLiteral(" B") + QChar(0xE012) +
+                           QStringLiteral("3") + QChar(0xE013) + QChar(0xE012) +
+                           QStringLiteral("4") + QChar(0xE013);
     QCOMPARE(withoutTocTags(tagged), QStringLiteral("# A B"));
     QCOMPARE(withoutTocTags(QStringLiteral("plain")), QStringLiteral("plain"));
+    QString line = tagged;
+    QCOMPARE(takeContentsAnchors(line), (std::vector<int>{3, 4}));
+    QCOMPARE(line, QStringLiteral("# A B"));
 }
 
 QTEST_MAIN(ScribeParserTests)

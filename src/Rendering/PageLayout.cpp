@@ -54,8 +54,8 @@ namespace scribe
         // indexes into Document::toc) whose heading the block is.
         constexpr int kTocEntries = QTextFormat::UserProperty + 40;
 
-        // Takes the parser's table-of-contents anchors (kTocAnchorOpen) out
-        // of `markdown`, noting for each entry which heading it is: the
+        // Takes the parser's table-of-contents anchors out of `markdown`
+        // (takeContentsAnchors()), noting for each entry which heading it is: the
         // index among the non-empty headings (Qt drops an empty heading at
         // the start of a text, so those can't be counted), or -1 for the
         // text's end. An entry on an empty heading ("# ((A))") goes to the
@@ -63,12 +63,11 @@ namespace scribe
         QString takeTocAnchors(const QString &markdown,
                                std::vector<std::pair<int, int>> &anchors)
         {
-            static const QRegularExpression kAnchor(QStringLiteral("\uE012(\\d+)\uE013"));
             static const QRegularExpression kHeading(
                 QStringLiteral(R"(^ {0,3}#{1,6}(?:\s+(.*))?$)"));
-            if (!markdown.contains(QChar(kTocAnchorOpen)))
+            if (QString clean = withoutTocTags(markdown); clean.size() == markdown.size())
             {
-                return withoutTocTags(markdown);
+                return clean; // no anchors
             }
             QStringList lines = markdown.split(QLatin1Char('\n'));
             bool fence = false;
@@ -76,13 +75,7 @@ namespace scribe
             std::vector<int> waiting; // on empty headings
             for (QString &line : lines)
             {
-                std::vector<int> entries;
-                auto it = kAnchor.globalMatch(line);
-                while (it.hasNext())
-                {
-                    entries.push_back(it.next().captured(1).toInt());
-                }
-                line = withoutTocTags(line);
+                const std::vector<int> entries = takeContentsAnchors(line);
                 const QString t = line.trimmed();
                 if (t.startsWith(QLatin1String("```")) ||
                     t.startsWith(QLatin1String("~~~")))
@@ -409,7 +402,7 @@ namespace scribe
         ImageCache::instance().trim();
         if (!(cancel && cancel->load()))
         {
-            layout->resolveToc(static_cast<int>(doc.toc.size()));
+            layout->resolveContents(doc.toc);
         }
         if (cancel && cancel->load())
         {
@@ -1941,10 +1934,16 @@ namespace scribe
         return result;
     }
 
-    void PageLayout::resolveToc(int entries)
+    void PageLayout::resolveContents(const QList<TocEntry> &toc)
     {
         const std::lock_guard<FairMutex> lock(textEngineMutex());
-        tocPoints_.assign(static_cast<size_t>(std::max(0, entries)), TextPoint{});
+        contents_.clear();
+        contents_.reserve(static_cast<size_t>(toc.size()));
+        for (const TocEntry &entry : toc)
+        {
+            contents_.push_back({entry.level, entry.text, entry.line, TextPoint{}});
+        }
+        const int entries = static_cast<int>(contents_.size());
         for (int page = 0; page < static_cast<int>(pages_.size()); ++page)
         {
             for (int item = 0; item < itemCount(page); ++item)
@@ -1970,9 +1969,9 @@ namespace scribe
                     for (const QVariant &entry : marks.toList())
                     {
                         const int i = entry.toInt();
-                        if (i >= 0 && i < entries && !tocPoints_[static_cast<size_t>(i)].isValid())
+                        if (i >= 0 && i < entries && !contents_[static_cast<size_t>(i)].point.isValid())
                         {
-                            tocPoints_[static_cast<size_t>(i)] = {page, item, b.position()};
+                            contents_[static_cast<size_t>(i)].point = {page, item, b.position()};
                         }
                     }
                 }

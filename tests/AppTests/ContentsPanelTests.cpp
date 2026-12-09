@@ -29,6 +29,7 @@
 #include <QPdfDocument>
 #endif
 
+using scribe::ContentsEntry;
 using scribe::TextPoint;
 using scribe::TocEntry;
 
@@ -119,11 +120,11 @@ namespace
         poll->start();
     }
 
-    const QList<TocEntry> kEntries{{0, QStringLiteral("Alpha"), 1},
-                                   {1, QStringLiteral("Alpha One"), 4},
-                                   {2, QStringLiteral("Deep"), 6},
-                                   {0, QStringLiteral("Beta"), 9}};
-    const std::vector<TextPoint> kPoints{{0, 0, 0}, {0, 1, 5}, {1, 0, 2}, {1, 2, 0}};
+    const std::vector<ContentsEntry> kEntries{
+        {0, QStringLiteral("Alpha"), 1, {0, 0, 0}},
+        {1, QStringLiteral("Alpha One"), 4, {0, 1, 5}},
+        {2, QStringLiteral("Deep"), 6, {1, 0, 2}},
+        {0, QStringLiteral("Beta"), 9, {1, 2, 0}}};
 } // namespace
 
 class ContentsPanelTests : public QObject
@@ -143,7 +144,7 @@ class ContentsPanelTests : public QObject
         view = panel->findChild<QTreeView *>();
         filter = panel->findChild<QLineEdit *>();
         QVERIFY(view && filter);
-        panel->setContents(kEntries, kPoints);
+        panel->setContents(kEntries);
     }
 
     private slots:
@@ -177,17 +178,17 @@ void ContentsPanelTests::openEntriesKeptAcrossRenders()
     view->expand(find(view, QStringLiteral("Alpha One")));
     view->collapse(find(view, QStringLiteral("Alpha")));
     view->expand(find(view, QStringLiteral("Alpha")));
-    panel->setContents(kEntries, kPoints); // a new render of the same document
+    panel->setContents(kEntries); // a new render of the same document
     QCOMPARE(shownTree(view), (QStringList{QStringLiteral("Alpha +"),
                                            QStringLiteral("  Alpha One +"),
                                            QStringLiteral("    Deep"),
                                            QStringLiteral("Beta")}));
     view->collapse(find(view, QStringLiteral("Alpha")));
-    panel->setContents(kEntries, kPoints);
+    panel->setContents(kEntries);
     QVERIFY(!view->isExpanded(find(view, QStringLiteral("Alpha"))));
     // Another document: back to the first-time state.
     panel->forgetExpanded();
-    panel->setContents(kEntries, kPoints);
+    panel->setContents(kEntries);
     QVERIFY(view->isExpanded(find(view, QStringLiteral("Alpha"))));
     QVERIFY(!view->isExpanded(find(view, QStringLiteral("Alpha One"))));
 }
@@ -286,7 +287,7 @@ namespace
                 [&] {
                     return find(view, doc.toc.last().text).isValid() &&
                            preview->pageLayout() &&
-                           preview->pageLayout()->tocPoints().size() ==
+                           preview->pageLayout()->contents().size() ==
                                static_cast<size_t>(doc.toc.size());
                 },
                 10000);
@@ -318,11 +319,11 @@ void ContentsPanelTests::windowClickShowsThePage()
     }
     QCOMPARE(titles, expected);
     // The last entry is on a later page than the first; clicking it shows it.
-    const auto &points = w.preview->pageLayout()->tocPoints();
-    QVERIFY(points.back().page > 0);
+    const auto &contents = w.preview->pageLayout()->contents();
+    QVERIFY(contents.back().point.page > 0);
     QCOMPARE(w.preview->firstVisiblePage(), 0);
     click(w.view, find(w.view, w.doc.toc.last().text));
-    QTRY_COMPARE(w.preview->firstVisiblePage(), points.back().page);
+    QTRY_COMPARE(w.preview->firstVisiblePage(), contents.back().point.page);
 }
 
 void ContentsPanelTests::windowDoubleClickGoesToTheLine()
@@ -374,7 +375,7 @@ void ContentsPanelTests::exportPdfHasTheBookmarks()
     for (int i = 0; i < w.doc.toc.size(); ++i)
     {
         expected << w.doc.toc[i].text;
-        expectedPages << w.preview->pageLayout()->tocPoints()[static_cast<size_t>(i)].page;
+        expectedPages << w.preview->pageLayout()->contents()[static_cast<size_t>(i)].point.page;
     }
     QCOMPARE(titles, expected);
     QCOMPARE(pages, expectedPages);
@@ -397,7 +398,7 @@ void ContentsPanelTests::exportBookmarksFile()
     QCOMPARE(lines.size(), w.doc.toc.size());
     for (int i = 0; i < lines.size(); ++i)
     {
-        const int page = w.preview->pageLayout()->tocPoints()[static_cast<size_t>(i)].page;
+        const int page = w.preview->pageLayout()->contents()[static_cast<size_t>(i)].point.page;
         QVERIFY2(lines[i].contains(QStringLiteral("/Page %1 ").arg(page + 1)), qPrintable(lines[i]));
         QVERIFY(lines[i].endsWith(QStringLiteral("/OUT pdfmark")));
     }

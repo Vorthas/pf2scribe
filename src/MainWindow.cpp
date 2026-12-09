@@ -193,7 +193,6 @@ MainWindow::MainWindow()
                 scribe::PageLayout::build(doc, scribe::PageSpec{}, theme, dir, cancel);
             render.title = doc.title.simplified();
             render.warning = doc.warnings.value(0);
-            render.toc = doc.toc;
             return render;
         });
     });
@@ -553,7 +552,7 @@ void MainWindow::relayout()
 void MainWindow::present(const scribe::Render &render)
 {
     preview_->setPageLayout(render.layout); // the previous layout is freed here
-    tocPanel_->setContents(render.toc, render.layout->tocPoints());
+    tocPanel_->setContents(render.layout->contents());
 
     docTitle_ = render.title;
     updateWindowTitle();
@@ -818,18 +817,16 @@ void MainWindow::closeEvent(QCloseEvent *event)
 namespace
 {
     // The bookmarks of a document: its table of contents, at its headings.
-    std::vector<scribe::OutlineEntry> outlineOf(const scribe::Document &doc,
-                                                const scribe::PageLayout &layout)
+    std::vector<scribe::OutlineEntry> outlineOf(const scribe::PageLayout &layout)
     {
         std::vector<scribe::OutlineEntry> outline;
-        const auto &points = layout.tocPoints();
-        for (int i = 0; i < doc.toc.size(); ++i)
+        for (const scribe::ContentsEntry &contents : layout.contents())
         {
-            scribe::OutlineEntry entry{doc.toc.at(i).text, doc.toc.at(i).level};
-            if (i < static_cast<int>(points.size()) && points[static_cast<size_t>(i)].isValid())
+            scribe::OutlineEntry entry{contents.text, contents.level};
+            if (contents.point.isValid())
             {
-                entry.page = points[static_cast<size_t>(i)].page;
-                entry.y = layout.caretRect(points[static_cast<size_t>(i)]).top();
+                entry.page = contents.point.page;
+                entry.y = layout.caretRect(contents.point).top();
             }
             outline.push_back(entry);
         }
@@ -938,7 +935,7 @@ void MainWindow::exportPdf()
         statusBar()->clearMessage();
         return;
     }
-    const auto outline = outlineOf(doc, *layout);
+    const auto outline = outlineOf(*layout);
     const QString title = doc.title.simplified();
     const auto pageDone = [this](int done, int total) {
         exportProgress(kLaidOut + (kExportSteps - kLaidOut) * done / total);
@@ -1038,11 +1035,12 @@ void MainWindow::exportBookmarks()
                              tr("Cannot write %1:\n%2").arg(path, file.errorString()));
         return;
     }
-    file.write(scribe::pdfmarkOutline(outlineOf(doc, *layout),
+    file.write(scribe::pdfmarkOutline(outlineOf(*layout),
                                       pdfPageSize(layout->spec()).sizePoints().height())
                    .toUtf8());
     statusBar()->showMessage(
-        tr("Saved %n bookmark(s) to %1", nullptr, static_cast<int>(doc.toc.size())).arg(path),
+        tr("Saved %n bookmark(s) to %1", nullptr, static_cast<int>(layout->contents().size()))
+            .arg(path),
         5000);
 }
 

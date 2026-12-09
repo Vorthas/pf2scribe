@@ -102,21 +102,18 @@ QString TocPanel::pathOf(const QModelIndex &index) const
     return parts.join(QLatin1Char('/'));
 }
 
-void TocPanel::setContents(const QList<scribe::TocEntry> &entries,
-                           const std::vector<scribe::TextPoint> &points)
+void TocPanel::setContents(const std::vector<scribe::ContentsEntry> &entries)
 {
-    points_ = points;
-    lines_.clear();
+    entries_ = entries;
     model_->clear();
 
     // Each entry goes under the last one with fewer "+" before it.
     std::vector<std::pair<int, QStandardItem *>> parents; // level, item
-    for (int i = 0; i < entries.size(); ++i)
+    for (size_t i = 0; i < entries.size(); ++i)
     {
-        const scribe::TocEntry &entry = entries.at(i);
-        lines_ << entry.line;
+        const scribe::ContentsEntry &entry = entries[i];
         auto *item = new QStandardItem(entry.text);
-        item->setData(i, kEntryRole);
+        item->setData(static_cast<int>(i), kEntryRole);
         while (!parents.empty() && parents.back().first >= entry.level)
         {
             parents.pop_back();
@@ -133,7 +130,7 @@ void TocPanel::setContents(const QList<scribe::TocEntry> &entries,
         {
             expanded_.insert(model_->item(r)->text());
         }
-        filled_ = !entries.isEmpty();
+        filled_ = !entries.empty();
     }
     if (!filter_->text().isEmpty())
     {
@@ -169,15 +166,19 @@ void TocPanel::choose(const QModelIndex &index, bool toEditor)
     {
         return;
     }
-    const int entry = index.data(kEntryRole).toInt();
-    if (entry >= 0 && entry < static_cast<int>(points_.size()) &&
-        points_[static_cast<size_t>(entry)].isValid())
+    const int i = index.data(kEntryRole).toInt();
+    if (i < 0 || i >= static_cast<int>(entries_.size()))
     {
-        emit entryChosen(points_[static_cast<size_t>(entry)]);
+        return;
     }
-    if (toEditor && entry >= 0 && entry < lines_.size() && lines_.at(entry) >= 0)
+    const scribe::ContentsEntry &entry = entries_[static_cast<size_t>(i)];
+    if (entry.point.isValid())
     {
-        emit lineChosen(lines_.at(entry));
+        emit entryChosen(entry.point);
+    }
+    if (toEditor && entry.line >= 0)
+    {
+        emit lineChosen(entry.line);
     }
 }
 

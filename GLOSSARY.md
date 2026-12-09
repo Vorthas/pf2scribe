@@ -19,3 +19,9 @@ which shares `src/Rendering/`).
   trait line; `TraitRow::build()` turns it into badges. A row a little too
   long for its line is squeezed (less space beside each badge's text);
   a longer one wraps between whole badges.
+- **Contents entry**: one entry of the document's table of contents, from a
+  `((Title))` / `((+Info))` marker at the end of a heading line ("+" for
+  each level down). The parser lists them (`Document::toc`: text, level,
+  source line); the layout adds where each heading landed
+  (`PageLayout::contents()`), which is what the Contents panel and the PDF
+  bookmarks use.

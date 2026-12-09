@@ -8,6 +8,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <vector>
+
 namespace scribe
 {
 
@@ -66,12 +68,12 @@ namespace scribe
         int line = -1; // line of its heading in the source, from 0
     };
 
-    // Where the heading of table-of-contents entry N ends up: the parser
-    // puts kTocAnchorOpen, N and kTocAnchorClose at the end of the heading
-    // line in the markdown it hands on, for PageLayout to find (and remove
-    // before the text is laid out).
-    constexpr char16_t kTocAnchorOpen = 0xE012;
-    constexpr char16_t kTocAnchorClose = 0xE013;
+    // The parser marks the heading of each table-of-contents entry with a
+    // private tag in the markdown it hands on. takeContentsAnchors() gives
+    // the entries (indexes into Document::toc) whose tags are on `line` and
+    // takes every private table-of-contents tag out of it, for PageLayout
+    // before the text is laid out.
+    std::vector<int> takeContentsAnchors(QString &line);
 
     // `text` without the parser's private table-of-contents tags.
     QString withoutTocTags(QString text);

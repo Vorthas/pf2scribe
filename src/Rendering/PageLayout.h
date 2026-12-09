@@ -112,6 +112,16 @@ namespace scribe
         }
     };
 
+    // One entry of the document's table of contents ((Title), ((+Info))
+    // on a heading), with where its heading ended up.
+    struct ContentsEntry
+    {
+        int level = 0; // number of '+' in its marker
+        QString text;
+        int line = -1;    // its heading's line in the source, from 0
+        TextPoint point;  // where the heading starts; invalid if on no page
+    };
+
     // Text selected in the preview, between two points in either order.
     struct TextSelection
     {
@@ -240,9 +250,9 @@ namespace scribe
         // Where `point` is on its page, as tall as its line, in points
         // from the page's top-left; empty if it isn't laid out.
         QRectF caretRect(const TextPoint &point) const;
-        // Where the heading of each table-of-contents entry (Document::toc,
-        // by index) starts; invalid if it isn't on any page.
-        const std::vector<TextPoint> &tocPoints() const { return tocPoints_; }
+        // The document's table of contents (Document::toc, in its order),
+        // each entry with where its heading starts.
+        const std::vector<ContentsEntry> &contents() const { return contents_; }
 
         // The images the document refers to, by the name used in the
         // markdown: those loaded, and those not found (drawn as a
@@ -311,7 +321,7 @@ namespace scribe
                         int to, QString &out,
                         std::vector<TextPoint> *points) const;
         QTextDocument *makeDoc(const QString &markdown, qreal width, Role role);
-        void resolveToc(int entries);
+        void resolveContents(const QList<TocEntry> &toc);
 
         PageSpec spec_;
         Theme theme_;
@@ -336,6 +346,6 @@ namespace scribe
         QImage refDevice_;
         std::vector<std::unique_ptr<QTextDocument>> docs_;
         std::vector<Page> pages_;
-        std::vector<TextPoint> tocPoints_;
+        std::vector<ContentsEntry> contents_;
     };
 } // namespace scribe

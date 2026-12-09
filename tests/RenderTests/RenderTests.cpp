@@ -187,13 +187,12 @@ class RenderTests : public QObject
                             layout->images().join(QStringLiteral(", "))));
 
         // Every contents entry is placed.
-        const std::vector<scribe::TextPoint> &points = layout->tocPoints();
-        QCOMPARE(static_cast<int>(points.size()), static_cast<int>(doc.toc.size()));
-        for (size_t i = 0; i < points.size(); ++i)
+        QCOMPARE(static_cast<int>(layout->contents().size()), static_cast<int>(doc.toc.size()));
+        for (const scribe::ContentsEntry &entry : layout->contents())
         {
-            QVERIFY2(points[i].isValid(),
+            QVERIFY2(entry.point.isValid(),
                      qPrintable(QStringLiteral("contents entry \"%1\" has no place")
-                                    .arg(doc.toc.at(static_cast<int>(i)).text)));
+                                    .arg(entry.text)));
         }
     }
 
