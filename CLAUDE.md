@@ -15,7 +15,7 @@ author handle "Vorthas"; every source file starts with:
 - When a user preference conflicts with AoN wording (e.g., Recall Knowledge, flat-check phrasing), ask rather than defaulting to AoN.
 - For larger features, write a phased plan first. After implementing, update the plan and history docs.
 - Test theming and appearance changes in the real environment (with QT_STYLE_OVERRIDE set), not only offscreen.
-- `src/Rendering/` is shared with pf2monster (`../PF2eMonsterBuilderNative/src/Rendering/`): the two copies should stay similar if not identical. Treat every rendering change as a shared change: mark it as such in plans and reviews, and carry it to the other copy (or list it as a pending sync). App-specific files: PdfOutline here, Statblock there. `tools/renderingDrift.sh` (run by check.sh) lists where the copies, and the RenderTests files copied with them, differ; a deliberate difference or pending sync is recorded with `--accept FILE`.
+- `src/Rendering/` is shared with pf2monster (`../PF2eMonsterBuilderNative/src/Rendering/`): the two copies should stay similar if not identical. Treat every rendering change as a shared change: mark it as such in plans and reviews, and carry it to the other copy (or list it as a pending sync). App-specific files: PdfOutline here, Statblock there. `tools/renderingDrift.sh` (run by check.sh) lists where the copies, the RenderTests files copied with them, `src/Widgets/PreviewWidget` and `src/Appearance` differ; a deliberate difference or pending sync is recorded with `--accept FILE`.
 
 ## Build and layout
 

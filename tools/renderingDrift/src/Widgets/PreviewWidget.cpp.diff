@@ -1,0 +1,65 @@
+> #include <QStyle>
+> #include <QtMath>
+> 
+>     applyFit();
+> void PreviewWidget::setFitWidth(bool fit)
+> {
+>     fitWidth_ = fit;
+>     zoomFactor_ = 1.0;
+>     applyFit();
+>     updateScrollBars();
+> }
+> 
+> void PreviewWidget::setMinimumFitZoom(qreal zoom)
+> {
+>     minimumFitZoom_ = zoom;
+>     applyFit();
+>     updateScrollBars();
+> }
+> 
+> // The zoom at which the page fills the width. Room for the vertical scroll
+> // bar is kept either way, so the bar coming or going doesn't change the
+> // zoom (which could bring it back or take it away again).
+> void PreviewWidget::applyFit()
+> {
+>     if (!fitWidth_ || !layout_)
+>     {
+>         return;
+>     }
+>     const int bar = style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, verticalScrollBar());
+>     const qreal pageWidth = layout_->spec().width * logicalDpiX() / 72.0;
+>     if (pageWidth <= 0)
+>     {
+>         return;
+>     }
+>     if (minimumFitZoom_ > 0)
+>     {
+>         // The widget's width for that zoom: the page, the gaps beside it,
+>         // the scroll bar's room and the frame. First: this can resize the
+>         // widget at once (fitting again from inside), and the width below
+>         // must be the new one.
+>         setMinimumWidth(qCeil(pageWidth * minimumFitZoom_ + 2 * kPad) + bar + 2 * frameWidth());
+>     }
+>     // From the widget's own width, which is current during a resize (the
+>     // viewport's may not be yet).
+>     const int width = this->width() - 2 * frameWidth() - bar;
+>     zoom_ = std::clamp((width - 2 * kPad) / pageWidth * zoomFactor_, 0.25, 4.0);
+> }
+> 
+>     applyFit();
+<             setZoom(zoom_ * (dy > 0 ? 1.1 : 1.0 / 1.1));
+>             const qreal step = dy > 0 ? 1.1 : 1.0 / 1.1;
+>             if (fitWidth_)
+>             {
+>                 zoomFactor_ = std::clamp(zoomFactor_ * step, 0.25, 4.0);
+>                 applyFit();
+>                 updateScrollBars();
+>             }
+>             else
+>             {
+>                 setZoom(zoom_ * step);
+>             }
+<     menu.addSeparator();
+<     // No shortcut of its own: Edit > Find (Ctrl+F) already searches the
+<     // preview while it has focus.
+<     menu.addAction(tr("&Find..."), this, &PreviewWidget::findRequested);

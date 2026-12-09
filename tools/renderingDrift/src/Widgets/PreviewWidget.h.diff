@@ -1,0 +1,11 @@
+>     // Fits the page to the preview's width, through resizes and new
+>     // layouts. Ctrl+wheel then zooms relative to the fitted size.
+>     void setFitWidth(bool fit);
+>     // While fitting the width: the smallest zoom allowed, kept by making the
+>     // preview at least wide enough for it (so the text stays readable).
+>     void setMinimumFitZoom(qreal zoom);
+<     void findRequested();   // "Find..." in the context menu
+>     void applyFit();
+>     bool fitWidth_ = false;
+>     qreal zoomFactor_ = 1.0; // Ctrl+wheel zoom on top of the fitted size
+>     qreal minimumFitZoom_ = 0;
