@@ -11,8 +11,13 @@
 #
 #   tools/check.sh
 #
+# Then tools/renderingDrift.sh compares the code shared with the sister app
+# (src/Rendering/) with its copy; a difference that isn't recorded is a
+# warning.
+#
 # Exit status: 0 built and the tests passed; 1 the build failed (tests not
-# run) or a test failed; 2 built and the tests passed, but with warnings.
+# run) or a test failed; 2 built and the tests passed, but with warnings
+# (compiler, or shared code differing from the sister app's).
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -64,5 +69,11 @@ if ! ctest --test-dir build --output-on-failure >"$log" 2>&1; then
 fi
 
 echo "check: $(grep -E 'tests passed' "$log")"
-[ -n "$warnings" ] && exit 2
+drift=$(tools/renderingDrift.sh 2>&1)
+driftStatus=$?
+if [ $driftStatus -eq 1 ]; then
+    echo "check: shared code differs from the sister app's:"
+    echo "$drift"
+fi
+{ [ -n "$warnings" ] || [ $driftStatus -eq 1 ]; } && exit 2
 exit 0

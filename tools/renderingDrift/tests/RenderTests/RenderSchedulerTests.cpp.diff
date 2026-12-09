@@ -1,0 +1,23 @@
+< // build thread can't start is dropped, from the build thread only.
+< 
+< #include "RenderTestHelpers.h"
+> // build thread can't start is dropped, from the build thread only. Copied from pf2scribe with the scheduler.
+> #include "Rendering/Fonts.h"
+> #include "Rendering/PageLayout.h"
+> #include "Rendering/ScribeParser.h"
+> #include "Rendering/Theme.h"
+> 
+> #include <QApplication>
+> #include <QImage>
+> #include <QtTest>
+< RENDER_TEST_MAIN(RenderSchedulerTests)
+> // Like the app: broken installed fonts hidden before Qt starts, then
+> // ./fonts (ctest runs this from the project's folder).
+> int main(int argc, char **argv)
+> {
+>     scribe::hideBrokenInstalledFonts();
+>     QApplication app(argc, argv);
+>     scribe::loadFonts();
+>     RenderSchedulerTests tests;
+>     return QTest::qExec(&tests, argc, argv);
+> }

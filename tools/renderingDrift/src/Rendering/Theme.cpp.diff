@@ -1,0 +1,9 @@
+>         // No Remaster preset here (plan M9): the Remaster didn't change
+>         // how statblocks look. remaster() stays as pf2scribe has it.
+<             {"pathfinder", QT_TRANSLATE_NOOP("Theme", "Pathfinder 2e theme"),
+>             {"pathfinder", QT_TRANSLATE_NOOP("Theme", "Pathfinder 2e"),
+<             {"remaster",
+<              QT_TRANSLATE_NOOP("Theme", "Pathfinder 2e Remaster theme"),
+<              &Theme::remaster},
+<             {"starfinder", QT_TRANSLATE_NOOP("Theme", "Starfinder 2e theme"),
+>             {"starfinder", QT_TRANSLATE_NOOP("Theme", "Starfinder 2e"),

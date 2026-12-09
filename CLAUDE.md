@@ -15,7 +15,7 @@ author handle "Vorthas"; every source file starts with:
 - When a user preference conflicts with AoN wording (e.g., Recall Knowledge, flat-check phrasing), ask rather than defaulting to AoN.
 - For larger features, write a phased plan first. After implementing, update the plan and history docs.
 - Test theming and appearance changes in the real environment (with QT_STYLE_OVERRIDE set), not only offscreen.
-- `src/Rendering/` is shared with pf2monster (`../PF2eMonsterBuilderNative/src/Rendering/`): the two copies should stay similar if not identical. Treat every rendering change as a shared change: mark it as such in plans and reviews, and carry it to the other copy (or list it as a pending sync). App-specific files: PdfOutline here, Statblock there.
+- `src/Rendering/` is shared with pf2monster (`../PF2eMonsterBuilderNative/src/Rendering/`): the two copies should stay similar if not identical. Treat every rendering change as a shared change: mark it as such in plans and reviews, and carry it to the other copy (or list it as a pending sync). App-specific files: PdfOutline here, Statblock there. `tools/renderingDrift.sh` (run by check.sh) lists where the copies, and the RenderTests files copied with them, differ; a deliberate difference or pending sync is recorded with `--accept FILE`.
 
 ## Build and layout
 
@@ -104,7 +104,8 @@ author handle "Vorthas"; every source file starts with:
 - `tools/check.sh` builds build/ and runs ctest only when the build
   succeeded, so tests never run stale programs; each error, warning and
   failure is printed once. Exit 0 passed, 1 build or test failure, 2
-  passed with warnings. Use it after every change. `tools/buildHook.sh`
+  passed with warnings (compiler, or unrecorded drift from pf2monster's
+  copy). Use it after every change. `tools/buildHook.sh`
   runs it after each edit to this project's C++/CMake files (a Claude Code
   hook in .claude/settings.json, about 25 s); `tools/preCommit.sh` is the
   git pre-commit hook (linked from .git/hooks/pre-commit).
@@ -142,10 +143,11 @@ author handle "Vorthas"; every source file starts with:
   and the working tree, hashes every page of frozen copies of samples/*.md
   in every theme, with and without compact spacing, and lists what
   differs (exit 0 when identical). Not run by ctest.
-  New tests: check they can fail (break the feature in a scratch copy of
-  src/), and run them once under AddressSanitizer with a fresh HOME: that is
-  how a use-after-free in ~MainWindow was found. No stored page images (they depend on
-  the installed fonts).
+  New tests: check they can fail with `tools/mutate.py CASES TEST...`
+  (cases file beside the plan in tools/improvements/; it runs in a scratch
+  copy), and run them once with `tools/asan.sh TEST...` (AddressSanitizer,
+  fresh HOME each run: that is how a use-after-free in ~MainWindow was
+  found). No stored page images (they depend on the installed fonts).
 
 - Offscreen harnesses (`QT_QPA_PLATFORM=offscreen`) linking `src/` (minus
   main.cpp) in a scratch folder; build each in a fresh build directory if
