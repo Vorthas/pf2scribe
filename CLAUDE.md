@@ -115,11 +115,8 @@ author handle "Vorthas"; every source file starts with:
   fields, never the function under test. No stored page images (they
   depend on the installed fonts). Vim mode changes: add a case to
   tests/VimTests/engine_cases.txt (`check_with_vim.py --update`).
-- New tests: check they can fail with `tools/mutate.py CASES TEST...`
-  (cases file beside the plan in tools/improvements/; it runs in a scratch
-  copy), and run them once with `tools/asan.sh TEST...` (AddressSanitizer,
-  fresh HOME each run: that is how a use-after-free in ~MainWindow was
-  found).
+- New tests: run the test-checks skill's mutation check and
+  AddressSanitizer run (`.claude/skills/test-checks/`).
 - Rendering changes: `tests/RenderHashes/compare_renders.sh` (every page of
   every sample, bigTest.md included, in every theme) must come back
   identical, or each difference explained. Text changes: also check all

@@ -10,7 +10,7 @@ A case the tests don't notice SURVIVED: either a test is missing, or the
 change makes no difference (say which in the plan). The project itself is
 never touched.
 
-    tools/mutate.py CASES TEST... [--scratch DIR]
+    .claude/skills/test-checks/scripts/mutate.py CASES TEST... [--scratch DIR]
 
 TEST is a ctest name (the same as its program's target). The scratch
 folder (default: $TMPDIR/<project>-mutate) is kept between runs, so later
@@ -50,7 +50,7 @@ TEST_OPTION = "SCRIBE_BUILD_TESTS"
 # Large local files no test reads, left out of the copy.
 EXTRA_EXCLUDES = ["samples/Resource/"]
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[4]  # the project, above .claude/skills/test-checks/scripts/
 EXCLUDES = [".git/", "/build/", "/build-*/", ".cache/", "*.pdf"] + EXTRA_EXCLUDES
 
 
@@ -141,7 +141,7 @@ def main():
         scratch = Path(args[at + 1]).resolve()
         del args[at:at + 2]
     if len(args) < 2:
-        fail("usage: tools/mutate.py CASES TEST... [--scratch DIR]")
+        fail("usage: .claude/skills/test-checks/scripts/mutate.py CASES TEST... [--scratch DIR]")
     cases_file, tests = args[0], args[1:]
     cases = read_cases(cases_file)
     if scratch is None:

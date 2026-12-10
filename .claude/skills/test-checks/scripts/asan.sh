@@ -7,8 +7,8 @@
 # ~MainWindow). Builds a Debug copy with -fsanitize=address in build-asan/
 # (kept between runs, so later runs rebuild only what changed).
 #
-#   tools/asan.sh                  every test
-#   tools/asan.sh TEST...          only these (ctest names)
+#   .claude/skills/test-checks/scripts/asan.sh          every test
+#   .claude/skills/test-checks/scripts/asan.sh TEST...  only these (ctest names)
 #
 # Leak reports are off (Qt and fontconfig keep memory until exit); set
 # ASAN_OPTIONS to change that.
@@ -23,7 +23,7 @@ testOption=SCRIBE_BUILD_TESTS
 testHomes=(-name home -o -name 'home-*' -o -name config -o -name 'config-*')
 
 set -u
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/../../../.." || exit 1
 dir=build-asan
 export ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=0}
 
