@@ -10,10 +10,11 @@ set_tests_properties(RenderTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${CMAKE_CURRENT_BINARY_DIR}/home;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/config"
     TIMEOUT 120)
 
-# Trait badge rows, box styles and the render scheduler: self-contained
+# Trait badge rows, box styles, the render scheduler and writing pages (PDF,
+# image): self-contained
 # documents, checked for what
 # holds whatever the fonts (positions relative to each other, colours).
-foreach(suite TraitRowTests BoxStyleTests RenderSchedulerTests)
+foreach(suite TraitRowTests BoxStyleTests RenderSchedulerTests PageOutputTests)
     add_executable(${suite} ${suite}.cpp RenderTestHelpers.h)
     target_link_libraries(${suite} PRIVATE pf2scribe_core Qt6::Test)
     add_test(NAME ${suite} COMMAND ${suite} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})

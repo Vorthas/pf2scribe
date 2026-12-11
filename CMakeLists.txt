@@ -29,6 +29,8 @@ add_library(pf2scribe_core STATIC
     src/Rendering/ImageCache.h
     src/Rendering/PageLayout.cpp
     src/Rendering/PageLayout.h
+    src/Rendering/PageOutput.cpp
+    src/Rendering/PageOutput.h
     src/Rendering/PdfOutline.cpp
     src/Rendering/PdfOutline.h
     src/Rendering/RenderScheduler.cpp

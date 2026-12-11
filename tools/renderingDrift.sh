@@ -33,7 +33,7 @@ records=tools/renderingDrift
 appSpecific=" src/Rendering/PdfOutline.cpp src/Rendering/PdfOutline.h src/Rendering/Statblock.cpp src/Rendering/Statblock.h "
 # Copied files outside src/Rendering.
 sharedOther="src/Appearance.cpp src/Appearance.h src/Widgets/PreviewWidget.cpp src/Widgets/PreviewWidget.h"
-sharedTests="tests/RenderTests/BoxStyleTests.cpp tests/RenderTests/RenderSchedulerTests.cpp tests/RenderTests/RenderTestHelpers.h tests/RenderTests/TraitRowTests.cpp"
+sharedTests="tests/RenderTests/BoxStyleTests.cpp tests/RenderTests/PageOutputTests.cpp tests/RenderTests/RenderSchedulerTests.cpp tests/RenderTests/RenderTestHelpers.h tests/RenderTests/TraitRowTests.cpp"
 
 if [ ! -d "$sister/src/Rendering" ]; then
     echo "renderingDrift: no $sisterName at $sister; nothing compared."

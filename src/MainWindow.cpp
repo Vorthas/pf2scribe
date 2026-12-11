@@ -6,6 +6,7 @@
 #include "Appearance.h"
 #include "Editor/CodeEditor.h"
 #include "Editor/FindBar.h"
+#include "Rendering/PageOutput.h"
 #include "Rendering/PdfOutline.h"
 #include "Rendering/RenderScheduler.h"
 #include "Rendering/ScribeParser.h"
@@ -34,7 +35,6 @@
 #include <QMessageBox>
 #include <QPageSize>
 #include <QPainter>
-#include <QPdfWriter>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QProgressBar>
@@ -832,48 +832,7 @@ namespace
         }
         return outline;
     }
-
-    // The page size as the PDF writer stores it (whole points).
-    QPageSize pdfPageSize(const scribe::PageSpec &spec)
-    {
-        return QPageSize(QSizeF(spec.width, spec.height), QPageSize::Point);
-    }
 } // namespace
-
-// Writes the pages of `layout` to a PDF at `path`.
-bool MainWindow::writePdf(const scribe::PageLayout &layout, const QString &title,
-                          const QString &path,
-                          const std::function<void(int done, int total)> &pageDone)
-{
-    QPdfWriter writer(path);
-    writer.setResolution(
-        72); // 1 painter unit == 1 pt, matching the layout coordinates
-    writer.setPageSize(pdfPageSize(layout.spec()));
-    writer.setPageMargins(QMarginsF(0, 0, 0, 0));
-    if (!title.isEmpty())
-    {
-        writer.setTitle(title);
-    }
-    QPainter painter(&writer);
-    if (!painter.isActive())
-    {
-        return false;
-    }
-    const int count = static_cast<int>(layout.pages().size());
-    for (int i = 0; i < count; ++i)
-    {
-        if (i > 0)
-        {
-            writer.newPage();
-        }
-        layout.paintPage(painter, i);
-        if (pageDone)
-        {
-            pageDone(i + 1, count);
-        }
-    }
-    return painter.end();
-}
 
 void MainWindow::exportProgress(int value)
 {
@@ -950,12 +909,12 @@ void MainWindow::exportPdf()
         const QString raw = temp.filePath(QStringLiteral("pages.pdf"));
         const QString marks = temp.filePath(QStringLiteral("index.info"));
         QFile marksFile(marks);
-        bool ok = temp.isValid() && writePdf(*layout, title, raw, pageDone) &&
+        bool ok = temp.isValid() && scribe::writePdf(*layout, raw, title, pageDone) &&
                   marksFile.open(QIODevice::WriteOnly);
         if (ok)
         {
             marksFile.write(scribe::pdfmarkOutline(
-                                outline, pdfPageSize(layout->spec()).sizePoints().height())
+                                outline, scribe::pdfPageSize(layout->spec()).sizePoints().height())
                                 .toUtf8());
             marksFile.close();
             // Waited for in an event loop, so the window keeps painting.
@@ -997,7 +956,7 @@ void MainWindow::exportPdf()
         }
     }
 
-    if (!writePdf(*layout, title, path, pageDone))
+    if (!scribe::writePdf(*layout, path, title, pageDone))
     {
         statusBar()->clearMessage();
         QMessageBox::warning(this, tr("Export PDF"), tr("Cannot write %1").arg(path));
@@ -1036,7 +995,7 @@ void MainWindow::exportBookmarks()
         return;
     }
     file.write(scribe::pdfmarkOutline(outlineOf(*layout),
-                                      pdfPageSize(layout->spec()).sizePoints().height())
+                                      scribe::pdfPageSize(layout->spec()).sizePoints().height())
                    .toUtf8());
     statusBar()->showMessage(
         tr("Saved %n bookmark(s) to %1", nullptr, static_cast<int>(layout->contents().size()))

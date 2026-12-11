@@ -5,7 +5,9 @@
 // which entries are open (kept across renders), the filter, and what clicks
 // and keys ask for. Then the main window with samples/showcase.md: clicking
 // an entry shows its page, double-clicking goes to its line, and File >
-// Export PDF and Export Bookmarks write the same entries as bookmarks.
+// Export PDF and Export Bookmarks write the same entries as bookmarks; the
+// PDF has the preview's pages, at the page size, with the document's title
+// and its text.
 
 #include "AppTestHelpers.h"
 
@@ -19,6 +21,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QLineEdit>
+#include <QPageSize>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTimer>
@@ -159,6 +162,7 @@ class ContentsPanelTests : public QObject
     void windowClickShowsThePage();
     void windowDoubleClickGoesToTheLine();
     void exportPdfHasTheBookmarks();
+    void exportPdfPagesTitleAndText();
     void exportBookmarksFile();
 };
 
@@ -379,6 +383,43 @@ void ContentsPanelTests::exportPdfHasTheBookmarks()
     }
     QCOMPARE(titles, expected);
     QCOMPARE(pages, expectedPages);
+#endif
+}
+
+// Written before the PDF writer moved into src/Rendering (shared with
+// pf2monster), and passing on both.
+void ContentsPanelTests::exportPdfPagesTitleAndText()
+{
+#ifdef SCRIBE_TEST_HAVE_QTPDF
+    ShowcaseWindow w;
+    QVERIFY(w.open());
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("pages.pdf"));
+    answerSaveDialog(path);
+    apptest::action(w.window.get(), QStringLiteral("Export PDF..."))->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path) && w.window->statusBar()->currentMessage().startsWith(QStringLiteral("Exported")), 20000);
+    QPdfDocument reader;
+    QCOMPARE(reader.load(path), QPdfDocument::Error::None);
+    const auto layout = w.preview->pageLayout();
+    QCOMPARE(reader.pageCount(), static_cast<int>(layout->pages().size()));
+    // The page size in whole points, as the PDF stores it.
+    const QSizeF expected = QPageSize(QSizeF(layout->spec().width, layout->spec().height), QPageSize::Point).sizePoints();
+    for (int i = 0; i < reader.pageCount(); ++i)
+    {
+        QCOMPARE(reader.pagePointSize(i), expected);
+    }
+    QVERIFY(!w.doc.title.simplified().isEmpty());
+    QCOMPARE(reader.metaData(QPdfDocument::MetaDataField::Title).toString(), w.doc.title.simplified());
+    // The text is text: the first and last contents entries are in it.
+    QString text;
+    for (int i = 0; i < reader.pageCount(); ++i)
+    {
+        text += reader.getAllText(i).text() + QLatin1Char('\n');
+    }
+    QVERIFY(text.simplified().contains(w.doc.toc.first().text.simplified(), Qt::CaseInsensitive));
+    QVERIFY(text.simplified().contains(w.doc.toc.last().text.simplified(), Qt::CaseInsensitive));
+#else
+    QSKIP("QtPdf isn't installed");
 #endif
 }
 

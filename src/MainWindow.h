@@ -67,9 +67,6 @@ class MainWindow : public QMainWindow
     void goToLine(int line);
     void applyPanelShares();
     void storePanelShares();
-    bool writePdf(const scribe::PageLayout &layout, const QString &title,
-                  const QString &path,
-                  const std::function<void(int done, int total)> &pageDone = {});
     // A long PDF export: a bar in the status bar, shown once it has taken
     // a moment; the window repaints meanwhile but takes no input. Value
     // out of kExportSteps, or negative for "busy".
