@@ -108,7 +108,10 @@ author handle "Vorthas"; every source file starts with:
   copy). Use it after every change. `tools/buildHook.sh`
   runs it after each edit to this project's C++/CMake files (a Claude Code
   hook in .claude/settings.json, about 25 s); `tools/preCommit.sh` is the
-  git pre-commit hook (linked from .git/hooks/pre-commit).
+  git pre-commit hook (linked from .git/hooks/pre-commit). It also checks
+  staged lines in src/ with clang-format (blocks the commit; fix with
+  `git clang-format --staged -- src && git add -u src`) and clang-tidy
+  (warnings only).
 - `tests/` holds the automated tests, built with `-DSCRIBE_BUILD_TESTS=ON`
   and run by ctest (offscreen, scratch HOME and XDG_CONFIG_HOME). What each
   program covers: `tests/TESTS.md`. Colour checks compare against Theme
