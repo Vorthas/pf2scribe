@@ -44,6 +44,8 @@ add_library(pf2scribe_core STATIC
     src/VimEngine/VimEngine.cpp
     src/VimEngine/VimEngine.h
     src/VimEngine/VimEx.cpp
+    src/Widgets/FavoritesFileDialog.cpp
+    src/Widgets/FavoritesFileDialog.h
     src/Widgets/FileTree.cpp
     src/Widgets/FileTree.h
     src/Widgets/IconBrowser.cpp

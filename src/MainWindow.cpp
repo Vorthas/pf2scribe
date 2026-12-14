@@ -11,6 +11,7 @@
 #include "Rendering/RenderScheduler.h"
 #include "Rendering/ScribeParser.h"
 #include "VimEngine/VimEngine.h"
+#include "Widgets/FavoritesFileDialog.h"
 #include "Widgets/FileTree.h"
 #include "Widgets/IconBrowser.h"
 #include "Widgets/PreviewFindBar.h"
@@ -611,7 +612,7 @@ void MainWindow::openFolder()
     const QString start =
         fileTree_->root().isEmpty() ? documentDir() : fileTree_->root();
     const QString folder =
-        QFileDialog::getExistingDirectory(this, tr("Open Folder"), start);
+        FavoritesFileDialog::existingFolder(this, tr("Open Folder"), start);
     if (folder.isEmpty())
     {
         return;
@@ -744,7 +745,7 @@ void MainWindow::open()
     {
         return;
     }
-    const QString path = QFileDialog::getOpenFileName(
+    const QString path = FavoritesFileDialog::openFile(
         this, tr("Open"), QString(),
         tr("Markdown (*.md *.markdown *.txt);;All files (*)"));
     if (!path.isEmpty())
@@ -776,8 +777,8 @@ bool MainWindow::save()
 bool MainWindow::saveAs()
 {
     const QString path =
-        QFileDialog::getSaveFileName(this, tr("Save As"), currentFile_,
-                                     tr("Markdown (*.md);;All files (*)"));
+        FavoritesFileDialog::saveFile(this, tr("Save As"), currentFile_,
+                                      tr("Markdown (*.md);;All files (*)"));
     return !path.isEmpty() && writeFile(path);
 }
 

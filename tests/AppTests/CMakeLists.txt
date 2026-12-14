@@ -2,7 +2,7 @@
 # runs offscreen with HOME and XDG_CONFIG_HOME in the build directory, so
 # the user's settings and vimrc are never touched.
 foreach(suite EditMenuTests FindBarTests ThemesMenuTests PanelTests SettingsMigrationTests
-              RenderSchedulingTests PreviewFindBarTests)
+              RenderSchedulingTests PreviewFindBarTests FileDialogFlowTests)
     add_executable(${suite} ${suite}.cpp AppTestHelpers.h)
     target_link_libraries(${suite} PRIVATE pf2scribe_core Qt6::Test)
     add_test(NAME ${suite} COMMAND ${suite})

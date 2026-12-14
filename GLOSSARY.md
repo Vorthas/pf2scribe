@@ -25,3 +25,8 @@ which shares `src/Rendering/`).
   source line); the layout adds where each heading landed
   (`PageLayout::contents()`), which is what the Contents panel and the PDF
   bookmarks use.
+- **Favorite folder**: a folder the user added to the sidebar of the Open,
+  Open Folder and Save As dialogs (`FavoritesFileDialog`, shared with
+  pf2monster), to get back to it quickly. Listed below Computer and Home,
+  which are always there. Avoid "bookmark" (the PDF's contents entries) and
+  "shortcut" (Qt's word for any sidebar entry).

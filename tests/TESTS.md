@@ -52,6 +52,16 @@ settings.
   at once, closing mid-render.
 - **ContentsPanelTests**: TocPanel, clicks into the preview and editor,
   exported PDF bookmarks (read back with QtPdf when it's installed).
+- **FileDialogFlowTests**: Open, Open Folder and Save As show the favorite
+  folders (Qt's own dialog); Export PDF doesn't.
+
+## tests/WidgetTests/
+
+- **FavoritesFileDialogTests**: the file dialog with favorite folders (the
+  saved list, the sidebar, adding, removing, dragging, Qt's own sidebar
+  settings left as they were). Shared with pf2monster, like
+  `src/Widgets/FavoritesFileDialog` (see `tools/renderingDrift.sh`; the
+  settings organization name is a recorded difference).
 
 ## tests/RenderHashes/ (not run by ctest)
 

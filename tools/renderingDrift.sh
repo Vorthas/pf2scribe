@@ -3,12 +3,14 @@
 # Copyright (C) 2026 Vorthas
 #
 # Compares the code this project shares with its sister app (src/Rendering/,
-# the RenderTests files copied with it, the preview widget and the
+# the RenderTests files copied with it, the preview widget, the file dialog
+# with favorite folders (and its test) and the
 # appearance code) against the sister's copy, and
 # lists every difference that isn't recorded. A deliberate difference
 # (pf2monster's theme presets and fit-to-width preview, pf2scribe's Find in
 # the preview's menu, a sync left pending) is recorded in
-# tools/renderingDrift/<path>.diff: the differing lines, "<" this project's
+# tools/renderingDrift/<path>.diff (local, git-ignored): the differing
+# lines, "<" this project's
 # and ">" the sister's, without line numbers, so edits made to both copies
 # elsewhere in the file leave the record valid.
 #
@@ -32,8 +34,8 @@ records=tools/renderingDrift
 # Files only one of the two apps has.
 appSpecific=" src/Rendering/PdfOutline.cpp src/Rendering/PdfOutline.h src/Rendering/Statblock.cpp src/Rendering/Statblock.h "
 # Copied files outside src/Rendering.
-sharedOther="src/Appearance.cpp src/Appearance.h src/Widgets/PreviewWidget.cpp src/Widgets/PreviewWidget.h"
-sharedTests="tests/RenderTests/BoxStyleTests.cpp tests/RenderTests/PageOutputTests.cpp tests/RenderTests/RenderSchedulerTests.cpp tests/RenderTests/RenderTestHelpers.h tests/RenderTests/TraitRowTests.cpp"
+sharedOther="install.sh src/Appearance.cpp src/Appearance.h src/Widgets/FavoritesFileDialog.cpp src/Widgets/FavoritesFileDialog.h src/Widgets/PreviewWidget.cpp src/Widgets/PreviewWidget.h"
+sharedTests="tests/WidgetTests/FavoritesFileDialogTests.cpp tests/RenderTests/BoxStyleTests.cpp tests/RenderTests/PageOutputTests.cpp tests/RenderTests/RenderSchedulerTests.cpp tests/RenderTests/RenderTestHelpers.h tests/RenderTests/TraitRowTests.cpp"
 
 if [ ! -d "$sister/src/Rendering" ]; then
     echo "renderingDrift: no $sisterName at $sister; nothing compared."

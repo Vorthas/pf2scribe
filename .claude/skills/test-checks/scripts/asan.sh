@@ -33,13 +33,18 @@ if [ ! -f "$dir/CMakeCache.txt" ]; then
         -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
         -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address \
         -DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address > /dev/null || exit 1
+else
+    # Configured again each run (under a second), so a test added since
+    # the last run is a target make knows: building it by name doesn't
+    # rerun CMake first.
+    cmake "$dir" > /dev/null || exit 1
 fi
 
 targets=()
 [ $# -gt 0 ] && targets=(--target "$@")
 echo "asan: building ${*:-everything}"
 if ! out=$(cmake --build "$dir" -j"$(nproc)" "${targets[@]}" 2>&1); then
-    echo "$out" | grep -E ': (fatal )?error:|undefined reference' | awk '!seen[$0]++' | head -30
+    echo "$out" | grep -E ': (fatal )?error:|undefined reference|No rule to make target' | awk '!seen[$0]++' | head -30
     echo "asan: the build failed."
     exit 1
 fi

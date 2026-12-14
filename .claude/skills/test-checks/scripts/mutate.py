@@ -155,11 +155,13 @@ def main():
     result = run(rsync + [f"{ROOT}/", f"{copy}/"])
     if result.returncode != 0:
         fail(f"rsync failed: {result.stderr.strip()}")
-    if not (build_dir / "CMakeCache.txt").exists():
-        result = run(["cmake", "-S", str(copy), "-B", str(build_dir),
-                      "-DCMAKE_BUILD_TYPE=Release", f"-D{TEST_OPTION}=ON"])
-        if result.returncode != 0:
-            fail("cmake failed:\n" + result.stdout[-2000:] + result.stderr[-2000:])
+    # Configured each run, not only the first (under a second once the
+    # cache exists): building a target by name doesn't rerun CMake, so a
+    # test added since the last run would be unknown to make.
+    result = run(["cmake", "-S", str(copy), "-B", str(build_dir),
+                  "-DCMAKE_BUILD_TYPE=Release", f"-D{TEST_OPTION}=ON"])
+    if result.returncode != 0:
+        fail("cmake failed:\n" + result.stdout[-2000:] + result.stderr[-2000:])
 
     print(f"mutate: building and running {' '.join(tests)} unchanged")
     ok, log = build(build_dir, tests)

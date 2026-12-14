@@ -30,3 +30,7 @@ tools/*-Todo.txt
 tools/Optimizations.txt
 tools/improvements/
 tools/scripts/BookmarksScript/
+
+# Drift records (local: tools/renderingDrift.sh compares with the sister
+# project checked out beside this one)
+tools/renderingDrift/
