@@ -29,6 +29,11 @@ Other backgrounds (--background):
   '#a7b9cf'  any plain colour; the steps above, against that colour.
   auto       a plain colour, sampled along the image's edges. Warns when the
              edges aren't one colour.
+             With --flat, either of these (or white) is treated as an empty
+             picture of that colour, compared as for FILE below: better for a
+             creature that is pale or encloses gaps, which the steps above
+             leave patchy or fill in. --tolerance and --smoke apply;
+             --chroma, --solid and --no-solid-inside don't.
   pattern    a panel with a top-to-bottom gradient and thin lighter lines over
              it (the hexagon panels of the Trails creature pictures). Works
              differently: whatever matches the panel and is reachable from the
@@ -48,7 +53,7 @@ Other backgrounds (--background):
 
 Usage: make_transparent.py IMAGE [-o OUTPUT] [--background B] [--preview]
                            [--no-solid-inside] [--chroma N] [--solid A]
-                           [--tolerance N] [--smoke]
+                           [--tolerance N] [--smoke] [--flat]
   Writes IMAGE-transparent.png next to IMAGE unless -o is given; never
   overwrites IMAGE itself. --preview also writes OUTPUT's name with -preview:
   the result enlarged on dark, green and magenta, to spot leftovers. Needs
@@ -59,6 +64,7 @@ Example (used for Wallmaster.png, 2026-10-04, with the defaults):
   tools/scripts/make_transparent.py DekuBaba.jpg --preview
   tools/scripts/make_transparent.py GustInferno.png --background pattern --preview
   tools/scripts/make_transparent.py AbyssSprite.png --background trails-panel.png --smoke
+  tools/scripts/make_transparent.py Bahamut.png --background auto --flat --preview
 """
 import argparse
 import collections
@@ -537,10 +543,13 @@ def main():
                              "(gradient panel with lighter lines), or a picture of the empty "
                              "background; default white")
     parser.add_argument("--tolerance", type=int, default=12,
-                        help="with a background picture: how far off still counts as background "
+                        help="with a background picture or --flat: how far off still counts as background "
                              "(default 12; about 6 for pale creatures)")
+    parser.add_argument("--flat", action="store_true",
+                        help="with white, auto or a colour: compare with an empty picture of that "
+                             "colour; for creatures that are pale or enclose gaps")
     parser.add_argument("--smoke", action="store_true",
-                        help="with a background picture: keep smoke see-through")
+                        help="with a background picture or --flat: keep smoke see-through")
     parser.add_argument("--solid-inside", action=argparse.BooleanOptionalAction, default=True,
                         help="keep pale parts enclosed by the creature solid, such as teeth "
                              "(on by default; --no-solid-inside turns it off)")
@@ -564,6 +573,8 @@ def main():
 
     image = Image.open(args.image)
     choice = args.background.lower()
+    if args.flat and (choice == "pattern" or pathlib.Path(args.background).is_file()):
+        sys.exit("--flat needs a plain background: white, auto or a colour.")
     if choice == "pattern":
         result, creature = remove_pattern(image)
         note = ""
@@ -588,10 +599,15 @@ def main():
                 background = ImageColor.getrgb(args.background)[:3]
             except ValueError:
                 sys.exit(f"--background: {args.background!r} isn't a colour, auto, pattern or a file.")
-        result, creature, difference = make_transparent(image, args.chroma, args.solid, background,
-                                                        args.solid_inside)
-        name = "white" if background == WHITE else "#%02x%02x%02x" % background
-        note = f"; over {name} it differs from the original by at most {difference:.1f} levels"
+        if args.flat:
+            result, creature = remove_picture(image, Image.new("RGB", image.size, background),
+                                              args.smoke, args.tolerance)
+            note = ""
+        else:
+            result, creature, difference = make_transparent(image, args.chroma, args.solid, background,
+                                                            args.solid_inside)
+            name = "white" if background == WHITE else "#%02x%02x%02x" % background
+            note = f"; over {name} it differs from the original by at most {difference:.1f} levels"
     result.save(output)
     if args.preview:
         save_preview(result, preview)
